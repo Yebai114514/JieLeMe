@@ -33,7 +33,7 @@
 1. **克隆仓库**
 
 ```bash
-git clone https://github.com/yourusername/jieleme.git
+git clone https://github.com/Yebai114514/jieleme.git
 cd jieleme
 ```
 
