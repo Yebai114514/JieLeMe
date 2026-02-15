@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0, minimum-scale=1.0">
+    <title>{% block title %}管理后台{% endblock %} - 戒了吗</title>
+    <link rel="stylesheet" href="/static/admin.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="admin-container">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2><i class="fas fa-shield-alt"></i> 管理后台</h2>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="/admin" class="nav-item {% if active == 'dashboard' %}active{% endif %}">
+                    <i class="fas fa-tachometer-alt"></i> 仪表盘
+                </a>
+                <a href="/admin/users" class="nav-item {% if active == 'users' %}active{% endif %}">
+                    <i class="fas fa-users"></i> 用户管理
+                </a>
+                <a href="/admin/posts" class="nav-item {% if active == 'posts' %}active{% endif %}">
+                    <i class="fas fa-file-alt"></i> 帖子管理
+                </a>
+                <a href="/admin/comments" class="nav-item {% if active == 'comments' %}active{% endif %}">
+                    <i class="fas fa-comments"></i> 评论管理
+                </a>
+                <a href="/admin/reports" class="nav-item {% if active == 'reports' %}active{% endif %}">
+                    <i class="fas fa-flag"></i> 举报处理
+                    {% if stats and stats.pending_reports > 0 %}
+                    <span class="badge">{{ stats.pending_reports }}</span>
+                    {% endif %}
+                </a>
+                <a href="/admin/announcements" class="nav-item {% if active == 'announcements' %}active{% endif %}">
+                    <i class="fas fa-bullhorn"></i> 公告管理
+                </a>
+                {% if admin.role == 'super_admin' %}
+                <a href="/admin/admins" class="nav-item {% if active == 'admins' %}active{% endif %}">
+                    <i class="fas fa-user-shield"></i> 管理员
+                </a>
+                {% endif %}
+                <a href="/admin/config" class="nav-item {% if active == 'config' %}active{% endif %}">
+                    <i class="fas fa-cog"></i> 系统配置
+                </a>
+                <a href="/admin/logs" class="nav-item {% if active == 'logs' %}active{% endif %}">
+                    <i class="fas fa-history"></i> 操作日志
+                </a>
+            </nav>
+            <div class="sidebar-footer">
+                <a href="/" target="_blank" class="nav-item">
+                    <i class="fas fa-external-link-alt"></i> 访问前台
+                </a>
+                <a href="/admin/logout" class="nav-item">
+                    <i class="fas fa-sign-out-alt"></i> 退出登录
+                </a>
+            </div>
+        </aside>
+        
+        <main class="main-content">
+            <header class="top-bar">
+                <div class="page-title">
+                    <h1>{% block page_title %}仪表盘{% endblock %}</h1>
+                </div>
+                <div class="user-info">
+                    <span class="admin-name"><i class="fas fa-user-circle"></i> {{ admin.username }}</span>
+                    <span class="admin-role">{{ '超级管理员' if admin.role == 'super_admin' else '管理员' }}</span>
+                </div>
+            </header>
+            
+            <div class="content">
+                {% block content %}{% endblock %}
+            </div>
+        </main>
+    </div>
+    
+    <script src="/static/admin.js"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

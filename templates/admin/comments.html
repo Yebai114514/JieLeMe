@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block title %}评论管理{% endblock %}
+{% block page_title %}评论管理{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h3>评论列表 <span class="count">共 {{ total }} 条评论</span></h3>
+    </div>
+    <div class="card-body">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>内容</th>
+                    <th>所属帖子</th>
+                    <th>评论者</th>
+                    <th>点赞</th>
+                    <th>评论时间</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for comment in comments %}
+                <tr>
+                    <td>{{ comment.id }}</td>
+                    <td>{{ comment.content[:50] }}{% if comment.content|length > 50 %}...{% endif %}</td>
+                    <td>
+                        <a href="/post/{{ comment.post_id }}" target="_blank">
+                            {{ comment.post_title[:20] if comment.post_title else '帖子已删除' }}{% if comment.post_title and comment.post_title|length > 20 %}...{% endif %}
+                        </a>
+                    </td>
+                    <td>{{ comment.username if comment.username else '匿名用户' }}</td>
+                    <td>{{ comment.like_count }}</td>
+                    <td>{{ comment.created_at[:16] }}</td>
+                    <td class="actions">
+                        <form method="POST" action="/admin/comments/{{ comment.id }}/delete" class="inline-form" onsubmit="return confirm('确定要删除此评论吗？');">
+                            <button type="submit" class="btn btn-sm btn-danger">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        
+        {% if total_pages > 1 %}
+        <div class="pagination">
+            {% if page > 1 %}
+            <a href="?page={{ page - 1 }}" class="btn btn-sm">
+                <i class="fas fa-chevron-left"></i>
+            </a>
+            {% endif %}
+            
+            <span class="page-info">第 {{ page }} / {{ total_pages }} 页</span>
+            
+            {% if page < total_pages %}
+            <a href="?page={{ page + 1 }}" class="btn btn-sm">
+                <i class="fas fa-chevron-right"></i>
+            </a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0, minimum-scale=1.0">
+    <title>戒了吗 - 每日打卡记录</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div id="notification-container" class="notification-container"></div>
+    <div class="container">
+        <header>
+            <div class="header-content">
+                <div class="header-left">
+                    <h1><i class="fas fa-seedling"></i> 戒了吗</h1>
+                    <p>坚持每一天，遇见更好的自己</p>
+                </div>
+                <div class="header-right">
+                    {% if user %}
+                    <div class="user-notification-container">
+                        <a href="/messages" class="notification-bell" title="私信">
+                            <i class="fas fa-envelope"></i>
+                            {% if unread_messages > 0 %}
+                            <span class="notification-badge">{{ unread_messages if unread_messages < 100 else '99+' }}</span>
+                            {% endif %}
+                        </a>
+                        <a href="/notifications" class="notification-bell" title="消息通知">
+                            <i class="fas fa-bell"></i>
+                            {% if unread_count > 0 %}
+                            <span class="notification-badge">{{ unread_count if unread_count < 100 else '99+' }}</span>
+                            {% endif %}
+                        </a>
+                        <div class="user-info">
+                            <span class="level-badge">{{ level_info.name }}</span>
+                            <span class="username">{{ user.username }}</span>
+                            <span class="currency"><i class="fas fa-coins"></i> {{ user.currency }}</span>
+                        </div>
+                    </div>
+                    {% endif %}
+                    <nav>
+                        <a href="/" class="active">首页</a>
+                        <a href="/ranking">排行榜</a>
+                        <a href="/community">社区</a>
+                        {% if user %}
+                        <a href="/profile">我的</a>
+                        {% else %}
+                        <a href="/login">登录</a>
+                        <a href="/register">注册</a>
+                        {% endif %}
+                    </nav>
+                </div>
+            </div>
+        </header>
+
+        {% if announcements %}
+        <div class="announcements-bar">
+            <div class="announcement-icon"><i class="fas fa-bullhorn"></i></div>
+            <div class="announcement-content">
+                {% for announcement in announcements %}
+                <div class="announcement-item">
+                    <strong>{{ announcement.title }}</strong>
+                    <span class="announcement-text">{{ announcement.content }}</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        {% if user %}
+        <div class="motivational-quote">每一次坚持，都是对自己最好的投资</div>
+
+        <div class="days-counter">
+            <div class="days-number">{{ record.current_days if record else 0 }}</div>
+            <div class="days-label">天</div>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-item">
+                <div class="stat-number">{{ record.max_days if record else 0 }}</div>
+                <div class="stat-label">最长连续</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number">{{ record.total_checkins if record else 0 }}</div>
+                <div class="stat-label">累计打卡</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number">{{ stats.total_days if stats else 0 }}</div>
+                <div class="stat-label">总天数</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number">{{ user.currency }}</div>
+                <div class="stat-label">元气</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2 class="card-title">每日签到</h2>
+            {% if today_signin %}
+            <div class="signin-success">
+                <div class="signin-icon"><i class="fas fa-check-circle"></i></div>
+                <div class="signin-message">今日已签到</div>
+                <div class="signin-reward">获得奖励：{{ today_signin.reward }} 元气 + 20 经验</div>
+                <div class="signin-streak">连续签到：{{ today_signin.streak_days }} 天</div>
+            </div>
+            {% else %}
+            <div class="signin-prompt">
+                <div class="signin-icon"><i class="fas fa-gift"></i></div>
+                <div class="signin-message">每日签到获得元气奖励</div>
+                <button class="btn btn-primary" onclick="showCheckinModal()">立即签到</button>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="card">
+            <h2 class="card-title">紧急止损</h2>
+            <p style="color: var(--color-text-light); margin-bottom: 20px;">
+                如果不小心破戒了，点击下方按钮重置连续天数，调整心态重新开始！
+            </p>
+            <button class="btn btn-danger" onclick="showEmergencyModal()"><i class="fas fa-rocket"></i> 紧急止损</button>
+        </div>
+
+        <div class="card">
+            <h2 class="card-title">打卡日历</h2>
+            <div id="calendar-container">
+                <div class="calendar" id="calendar">
+                    <div class="calendar-header">日</div>
+                    <div class="calendar-header">一</div>
+                    <div class="calendar-header">二</div>
+                    <div class="calendar-header">三</div>
+                    <div class="calendar-header">四</div>
+                    <div class="calendar-header">五</div>
+                    <div class="calendar-header">六</div>
+                </div>
+            </div>
+        </div>
+
+        {% if recent_checkins %}
+        <div class="card">
+            <h2 class="card-title">最近记录</h2>
+            <ul class="checkin-list">
+                {% for checkin in recent_checkins[:10] %}
+                <li class="checkin-item">
+                    <div class="checkin-date">{{ checkin.checkin_date }}</div>
+                    {% if checkin.note %}
+                    <div class="checkin-note">{{ checkin.note }}</div>
+                    {% endif %}
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+        {% else %}
+        <div class="hero-section">
+            <h2>欢迎来到「戒了吗」</h2>
+            <p>一个帮助你养成好习惯、戒除坏习惯的打卡工具</p>
+            
+            <div class="features">
+                <div class="feature-item">
+                    <div class="feature-icon"><i class="fas fa-calendar-check"></i></div>
+                    <div class="feature-title">每日打卡</div>
+                    <div class="feature-desc">坚持记录每一天的改变</div>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-icon"><i class="fas fa-chart-line"></i></div>
+                    <div class="feature-title">数据统计</div>
+                    <div class="feature-desc">清晰了解自己的进步</div>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-icon"><i class="fas fa-comments"></i></div>
+                    <div class="feature-title">社区交流</div>
+                    <div class="feature-desc">分享心得互相鼓励</div>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-icon"><i class="fas fa-trophy"></i></div>
+                    <div class="feature-title">排行榜</div>
+                    <div class="feature-desc">与志同道合的人一起进步</div>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-icon"><i class="fas fa-bolt"></i></div>
+                    <div class="feature-title">等级系统</div>
+                    <div class="feature-desc">解锁修仙境界</div>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-icon"><i class="fas fa-gift"></i></div>
+                    <div class="feature-title">签到奖励</div>
+                    <div class="feature-desc">每日签到领元气</div>
+                </div>
+            </div>
+
+            <div class="btn-group" style="margin-top: 40px;">
+                <a href="/register" class="btn btn-primary">立即开始</a>
+                <a href="/login" class="btn btn-secondary">已有账号</a>
+            </div>
+        </div>
+        {% endif %}
+
+        <footer>
+            <p>戒了吗 © 2024 | 坚持就是胜利 <i class="fas fa-fist-raised"></i></p>
+        </footer>
+    </div>
+
+    <script>
+        {% if user %}
+        loadCalendar();
+        {% endif %}
+        
+        function loadCalendar() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = now.getMonth();
+            
+            const firstDay = new Date(year, month, 1);
+            const lastDay = new Date(year, month + 1, 0);
+            const startPadding = firstDay.getDay();
+            
+            const calendar = document.getElementById('calendar');
+            const today = now.toISOString().split('T')[0];
+            
+            fetch(`/api/calendar?year=${year}&month=${month + 1}`)
+                .then(res => res.json())
+                .then(checkins => {
+                    for (let i = 0; i < startPadding; i++) {
+                        const day = document.createElement('div');
+                        day.className = 'calendar-day';
+                        calendar.appendChild(day);
+                    }
+                    
+                    for (let day = 1; day <= lastDay.getDate(); day++) {
+                        const dayEl = document.createElement('div');
+                        dayEl.className = 'calendar-day';
+                        dayEl.textContent = day;
+                        
+                        const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                        
+                        if (dateStr === today) {
+                            dayEl.classList.add('today');
+                        }
+                        
+                        if (checkins[dateStr]) {
+                            if (checkins[dateStr].mood === 'broken') {
+                                dayEl.classList.add('broken');
+                            } else {
+                                dayEl.classList.add('checked');
+                            }
+                        }
+                        
+                        calendar.appendChild(dayEl);
+                    }
+                });
+        }
+
+        function showCheckinModal() {
+            const modal = document.createElement('div');
+            modal.className = 'checkin-modal';
+            modal.id = 'checkin-modal';
+            
+            modal.innerHTML = `
+                <div class="checkin-dialog">
+                    <div class="checkin-dialog-header">
+                        <div class="checkin-dialog-icon"><i class="fas fa-calendar-check"></i></div>
+                        <div class="checkin-dialog-title">今日打卡</div>
+                        <div class="checkin-dialog-subtitle">记录今天的心情和感想</div>
+                    </div>
+                    <form id="checkin-form">
+                        <div class="form-group">
+                            <label>今天的心情如何？</label>
+                            <div class="mood-selector">
+                                <label class="mood-option selected" data-mood="great">
+                                    <input type="radio" name="mood" value="great" checked>
+                                    <span class="mood-icon"><i class="fas fa-grin-stars"></i></span>
+                                    <span class="mood-label">很棒</span>
+                                </label>
+                                <label class="mood-option" data-mood="good">
+                                    <input type="radio" name="mood" value="good">
+                                    <span class="mood-icon"><i class="fas fa-smile"></i></span>
+                                    <span class="mood-label">不错</span>
+                                </label>
+                                <label class="mood-option" data-mood="normal">
+                                    <input type="radio" name="mood" value="normal">
+                                    <span class="mood-icon"><i class="fas fa-meh"></i></span>
+                                    <span class="mood-label">一般</span>
+                                </label>
+                                <label class="mood-option" data-mood="bad">
+                                    <input type="radio" name="mood" value="bad">
+                                    <span class="mood-icon"><i class="fas fa-frown"></i></span>
+                                    <span class="mood-label">不好</span>
+                                </label>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="checkin-note">今日感想（可选）</label>
+                            <textarea id="checkin-note" name="note" class="form-control" placeholder="记录一下今天的心情..." rows="3"></textarea>
+                        </div>
+                        <div class="btn-group">
+                            <button type="button" class="btn btn-secondary" onclick="closeCheckinModal()">取消</button>
+                            <button type="submit" class="btn btn-primary"><i class="fas fa-check"></i> 完成打卡</button>
+                        </div>
+                    </form>
+                </div>
+            `;
+            
+            document.body.appendChild(modal);
+            
+            modal.querySelectorAll('.mood-option').forEach(option => {
+                option.addEventListener('click', function() {
+                    modal.querySelectorAll('.mood-option').forEach(o => o.classList.remove('selected'));
+                    this.classList.add('selected');
+                });
+            });
+            
+            document.getElementById('checkin-form').addEventListener('submit', submitCheckin);
+        }
+        
+        function closeCheckinModal() {
+            const modal = document.getElementById('checkin-modal');
+            if (modal) modal.remove();
+        }
+        
+        function submitCheckin(e) {
+            e.preventDefault();
+            const form = document.getElementById('checkin-form');
+            const formData = new FormData(form);
+            
+            fetch('/signin', { method: 'POST' })
+                .then(res => res.json())
+                .then(signinData => {
+                    if (signinData.error && signinData.error !== '今日已签到') {
+                        createNotification('error', '签到失败', signinData.error);
+                        return;
+                    }
+                    
+                    fetch('/checkin', { method: 'POST', body: formData })
+                        .then(() => {
+                            createNotification('success', '打卡成功！', 
+                                signinData.success ? `获得 ${signinData.reward} 元气 + 20 经验，连续签到 ${signinData.streak_days} 天` : '继续保持！');
+                            closeCheckinModal();
+                            setTimeout(() => location.reload(), 1500);
+                        });
+                });
+        }
+
+        function showEmergencyModal() {
+            const modal = document.createElement('div');
+            modal.className = 'checkin-modal';
+            modal.id = 'emergency-modal';
+            
+            modal.innerHTML = `
+                <div class="checkin-dialog">
+                    <div class="checkin-dialog-header">
+                        <div class="checkin-dialog-icon" style="color: #F44336;"><i class="fas fa-exclamation-triangle"></i></div>
+                        <div class="checkin-dialog-title">紧急止损</div>
+                        <div class="checkin-dialog-subtitle">选择破戒原因</div>
+                    </div>
+                    <form id="emergency-form">
+                        <div class="form-group">
+                            <label>请选择原因</label>
+                            <div class="reason-selector">
+                                <label class="reason-option selected" data-reason="lonely">
+                                    <input type="radio" name="reason" value="深夜寂寞" checked>
+                                    <span class="reason-icon"><i class="fas fa-moon"></i></span>
+                                    <span class="reason-label">深夜寂寞</span>
+                                </label>
+                                <label class="reason-option" data-reason="distraction">
+                                    <input type="radio" name="reason" value="心生杂念">
+                                    <span class="reason-icon"><i class="fas fa-brain"></i></span>
+                                    <span class="reason-label">心生杂念</span>
+                                </label>
+                                <label class="reason-option" data-reason="anxiety">
+                                    <input type="radio" name="reason" value="焦虑不安">
+                                    <span class="reason-icon"><i class="fas fa-heart-pulse"></i></span>
+                                    <span class="reason-label">焦虑不安</span>
+                                </label>
+                                <label class="reason-option" data-reason="stress">
+                                    <input type="radio" name="reason" value="压力过大">
+                                    <span class="reason-icon"><i class="fas fa-dumbbell"></i></span>
+                                    <span class="reason-label">压力过大</span>
+                                </label>
+                                <label class="reason-option" data-reason="tired">
+                                    <input type="radio" name="reason" value="疲惫困倦">
+                                    <span class="reason-icon"><i class="fas fa-bed"></i></span>
+                                    <span class="reason-label">疲惫困倦</span>
+                                </label>
+                                <label class="reason-option" data-reason="other">
+                                    <input type="radio" name="reason" value="其它原因">
+                                    <span class="reason-icon"><i class="fas fa-ellipsis-h"></i></span>
+                                    <span class="reason-label">其它原因</span>
+                                </label>
+                            </div>
+                        </div>
+                        <div class="btn-group">
+                            <button type="button" class="btn btn-secondary" onclick="closeEmergencyModal()">取消</button>
+                            <button type="submit" class="btn btn-danger"><i class="fas fa-exclamation-triangle"></i> 确认止损</button>
+                        </div>
+                    </form>
+                </div>
+            `;
+            
+            document.body.appendChild(modal);
+            
+            modal.querySelectorAll('.reason-option').forEach(option => {
+                option.addEventListener('click', function() {
+                    modal.querySelectorAll('.reason-option').forEach(o => o.classList.remove('selected'));
+                    this.classList.add('selected');
+                });
+            });
+            
+            document.getElementById('emergency-form').addEventListener('submit', submitEmergency);
+        }
+        
+        function closeEmergencyModal() {
+            const modal = document.getElementById('emergency-modal');
+            if (modal) modal.remove();
+        }
+        
+        function submitEmergency(e) {
+            e.preventDefault();
+            const form = document.getElementById('emergency-form');
+            const formData = new FormData(form);
+            
+            fetch('/emergency', { method: 'POST', body: formData })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        createNotification('success', '紧急止损成功', data.message);
+                        closeEmergencyModal();
+                        setTimeout(() => location.reload(), 1500);
+                    }
+                });
+        }
+
+        function createNotification(type, title, message, duration = 4000) {
+            const container = document.getElementById('notification-container');
+            
+            const notification = document.createElement('div');
+            notification.className = `notification ${type}`;
+            
+            const icons = {
+                success: '<i class="fas fa-check-circle"></i>',
+                error: '<i class="fas fa-times-circle"></i>',
+                warning: '<i class="fas fa-exclamation-triangle"></i>',
+                info: '<i class="fas fa-info-circle"></i>'
+            };
+            
+            notification.innerHTML = `
+                <div class="notification-icon">${icons[type]}</div>
+                <div class="notification-content">
+                    <div class="notification-title">${title}</div>
+                    ${message ? `<div class="notification-message">${message}</div>` : ''}
+                </div>
+                <button class="notification-close" onclick="closeNotification(this.parentElement)">
+                    <i class="fas fa-times"></i>
+                </button>
+            `;
+            
+            container.appendChild(notification);
+            
+            if (duration > 0) {
+                setTimeout(() => closeNotification(notification), duration);
+            }
+        }
+        
+        function closeNotification(notification) {
+            notification.classList.add('hide');
+            setTimeout(() => notification.remove(), 400);
+        }
+        
+        // WebSocket支持实时通知更新
+        let ws;
+        let wsReconnectAttempts = 0;
+        const MAX_RECONNECT_ATTEMPTS = 5;
+        const RECONNECT_DELAY = 2000;
+        
+        function connectWebSocket() {
+            const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsUrl = `${wsProtocol}//${window.location.host}/ws/messages`;
+            
+            ws = new WebSocket(wsUrl);
+            
+            ws.onopen = function() {
+                console.log('WebSocket connected');
+                wsReconnectAttempts = 0;
+                // 发送心跳
+                setInterval(() => {
+                    if (ws.readyState === WebSocket.OPEN) {
+                        ws.send(JSON.stringify({ type: 'ping' }));
+                    }
+                }, 30000);
+            };
+            
+            ws.onmessage = function(event) {
+                try {
+                    const data = JSON.parse(event.data);
+                    if (data.type === 'notification_update') {
+                        updateNotificationBadge(data.unread_count);
+                    } else if (data.type === 'new_message') {
+                        // 新消息更新私信徽章
+                        const messageBell = document.querySelector('.notification-bell:nth-child(1)');
+                        if (messageBell) {
+                            // 这里可以添加私信徽章更新逻辑
+                        }
+                    }
+                } catch (error) {
+                    console.error('Error processing WebSocket message:', error);
+                }
+            };
+            
+            ws.onclose = function() {
+                console.log('WebSocket disconnected');
+                reconnectWebSocket();
+            };
+            
+            ws.onerror = function(error) {
+                console.error('WebSocket error:', error);
+            };
+        }
+        
+        function reconnectWebSocket() {
+            if (wsReconnectAttempts < MAX_RECONNECT_ATTEMPTS) {
+                wsReconnectAttempts++;
+                console.log(`Attempting to reconnect... (${wsReconnectAttempts}/${MAX_RECONNECT_ATTEMPTS})`);
+                setTimeout(connectWebSocket, RECONNECT_DELAY * wsReconnectAttempts);
+            }
+        }
+        
+        function updateNotificationBadge(unreadCount) {
+            const notificationBell = document.querySelector('.notification-bell:nth-child(2)');
+            if (!notificationBell) return;
+            
+            const existingBadge = notificationBell.querySelector('.notification-badge');
+            
+            if (unreadCount > 0) {
+                if (existingBadge) {
+                    existingBadge.textContent = unreadCount > 99 ? '99+' : unreadCount;
+                } else {
+                    const badge = document.createElement('span');
+                    badge.className = 'notification-badge';
+                    badge.textContent = unreadCount > 99 ? '99+' : unreadCount;
+                    notificationBell.appendChild(badge);
+                }
+            } else {
+                if (existingBadge) {
+                    existingBadge.remove();
+                }
+            }
+        }
+        
+        // 启动WebSocket
+        connectWebSocket();
+    </script>
+</body>
+</html>

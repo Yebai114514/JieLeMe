@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+
+{% block title %}仪表盘{% endblock %}
+{% block page_title %}仪表盘{% endblock %}
+
+{% block content %}
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-icon users">
+            <i class="fas fa-users"></i>
+        </div>
+        <div class="stat-info">
+            <h3>{{ stats.total_users }}</h3>
+            <p>总用户数</p>
+            <span class="stat-trend up">+{{ stats.today_users }} 今日新增</span>
+        </div>
+    </div>
+    
+    <div class="stat-card">
+        <div class="stat-icon posts">
+            <i class="fas fa-file-alt"></i>
+        </div>
+        <div class="stat-info">
+            <h3>{{ stats.total_posts }}</h3>
+            <p>总帖子数</p>
+            <span class="stat-trend up">+{{ stats.today_posts }} 今日新增</span>
+        </div>
+    </div>
+    
+    <div class="stat-card">
+        <div class="stat-icon comments">
+            <i class="fas fa-comments"></i>
+        </div>
+        <div class="stat-info">
+            <h3>{{ stats.total_comments }}</h3>
+            <p>总评论数</p>
+        </div>
+    </div>
+    
+    <div class="stat-card">
+        <div class="stat-icon checkins">
+            <i class="fas fa-calendar-check"></i>
+        </div>
+        <div class="stat-info">
+            <h3>{{ stats.today_checkins }}</h3>
+            <p>今日打卡</p>
+        </div>
+    </div>
+    
+    <div class="stat-card">
+        <div class="stat-icon signins">
+            <i class="fas fa-sign-in-alt"></i>
+        </div>
+        <div class="stat-info">
+            <h3>{{ stats.today_signins }}</h3>
+            <p>今日签到</p>
+        </div>
+    </div>
+    
+    <div class="stat-card">
+        <div class="stat-icon reports">
+            <i class="fas fa-flag"></i>
+        </div>
+        <div class="stat-info">
+            <h3>{{ stats.pending_reports }}</h3>
+            <p>待处理举报</p>
+            {% if stats.pending_reports > 0 %}
+            <span class="stat-trend warning">需要处理</span>
+            {% endif %}
+        </div>
+    </div>
+    
+    <div class="stat-card">
+        <div class="stat-icon banned">
+            <i class="fas fa-ban"></i>
+        </div>
+        <div class="stat-info">
+            <h3>{{ stats.banned_users }}</h3>
+            <p>封禁用户</p>
+        </div>
+    </div>
+</div>
+
+<div class="dashboard-grid">
+    <div class="card">
+        <div class="card-header">
+            <h3><i class="fas fa-chart-line"></i> 用户增长趋势（近7天）</h3>
+        </div>
+        <div class="card-body">
+            <div class="chart-container" id="userGrowthChart">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>日期</th>
+                            <th>新增用户</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in stats.user_growth %}
+                        <tr>
+                            <td>{{ item.date }}</td>
+                            <td>{{ item.count }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <div class="card">
+        <div class="card-header">
+            <h3><i class="fas fa-chart-bar"></i> 帖子发布趋势（近7天）</h3>
+        </div>
+        <div class="card-body">
+            <div class="chart-container" id="postGrowthChart">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>日期</th>
+                            <th>新增帖子</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in stats.post_growth %}
+                        <tr>
+                            <td>{{ item.date }}</td>
+                            <td>{{ item.count }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <div class="card">
+        <div class="card-header">
+            <h3><i class="fas fa-tags"></i> 帖子分类统计</h3>
+        </div>
+        <div class="card-body">
+            <div class="category-stats">
+                {% for item in stats.post_categories %}
+                <div class="category-item">
+                    <span class="category-name">
+                        {% if item.category == 'self_discipline' %}自律打卡
+                        {% elif item.category == 'relapse' %}破戒反思
+                        {% elif item.category == 'reflection' %}心得体会
+                        {% elif item.category == 'encouragement' %}互相鼓励
+                        {% else %}{{ item.category }}{% endif %}
+                    </span>
+                    <span class="category-count">{{ item.count }}</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="card">
+        <div class="card-header">
+            <h3><i class="fas fa-bolt"></i> 快捷操作</h3>
+        </div>
+        <div class="card-body">
+            <div class="quick-actions">
+                <a href="/admin/users" class="quick-action-btn">
+                    <i class="fas fa-users"></i> 用户管理
+                </a>
+                <a href="/admin/posts" class="quick-action-btn">
+                    <i class="fas fa-file-alt"></i> 帖子管理
+                </a>
+                <a href="/admin/reports" class="quick-action-btn">
+                    <i class="fas fa-flag"></i> 举报处理
+                </a>
+                <a href="/admin/announcements" class="quick-action-btn">
+                    <i class="fas fa-bullhorn"></i> 发布公告
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

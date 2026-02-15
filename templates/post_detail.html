@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0, minimum-scale=1.0">
+    <title>{{ post.title }} - 戒了吗</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/static/style.css">
+    <style>
+        .author-avatar-link {
+            display: flex;
+            align-items: center;
+            text-decoration: none;
+            color: inherit;
+            z-index: 1;
+        }
+        
+        .author-avatar-link:hover {
+            color: var(--color-olive);
+        }
+        
+        .author-avatar-link:hover .author-avatar {
+            transform: scale(1.05);
+        }
+        
+        .author-avatar {
+            margin-right: 8px;
+            font-size: 1.2rem;
+            transition: transform 0.2s ease;
+        }
+        
+        .author-avatar-sm {
+            margin-right: 6px;
+            font-size: 1rem;
+            transition: transform 0.2s ease;
+        }
+        
+        .author-name {
+            font-weight: 600;
+            transition: color 0.2s ease;
+        }
+        
+        .comment-author .author-avatar-link {
+            font-size: 0.9rem;
+        }
+        
+        .post-card {
+            position: relative;
+        }
+        
+        .post-card .post-header {
+            position: relative;
+            z-index: 1;
+        }
+    </style>
+</head>
+<body>
+    <div id="notification-container" class="notification-container"></div>
+    <div class="container">
+        <header>
+            <div class="header-content">
+                <div class="header-left">
+                    <h1><i class="fas fa-seedling"></i> 戒了吗</h1>
+                    <p>坚持每一天，遇见更好的自己</p>
+                </div>
+                <div class="header-right">
+                    {% if user %}
+                    <div class="user-notification-container">
+                        <a href="/messages" class="notification-bell" title="私信">
+                            <i class="fas fa-envelope"></i>
+                            {% if unread_messages > 0 %}
+                            <span class="notification-badge">{{ unread_messages if unread_messages < 100 else '99+' }}</span>
+                            {% endif %}
+                        </a>
+                        <a href="/notifications" class="notification-bell" title="消息通知">
+                            <i class="fas fa-bell"></i>
+                            {% if unread_count > 0 %}
+                            <span class="notification-badge">{{ unread_count if unread_count < 100 else '99+' }}</span>
+                            {% endif %}
+                        </a>
+                        <div class="user-info">
+                            <span class="level-badge">{{ user.level }}</span>
+                            <span class="username">{{ user.username }}</span>
+                            <span class="currency"><i class="fas fa-coins"></i> {{ user.currency }}</span>
+                        </div>
+                    </div>
+                    {% endif %}
+                    <nav>
+                        <a href="/">首页</a>
+                        <a href="/ranking">排行榜</a>
+                        <a href="/community" class="active">社区</a>
+                        {% if user %}
+                        <a href="/profile">我的</a>
+                        {% else %}
+                        <a href="/login">登录</a>
+                        <a href="/register">注册</a>
+                        {% endif %}
+                    </nav>
+                </div>
+            </div>
+        </header>
+
+        <div class="card post-detail">
+            <div class="post-header">
+                    <div class="post-author-section">
+                        <div class="post-author">
+                            {% if not post.is_anonymous %}
+                            <a href="/profile/{{ post.user_id }}" class="author-avatar-link">
+                                <span class="author-avatar"><i class="fas fa-user-circle"></i></span>
+                                <span class="author-name">{{ post.username }}</span>
+                            </a>
+                            {% else %}
+                            <span class="author-avatar"><i class="fas fa-user-circle"></i></span>
+                            <span class="author-name">匿名用户</span>
+                            {% endif %}
+                        </div>
+                        {% if not post.is_anonymous %}
+                        <div class="author-badges">
+                            <span class="author-badge level"><i class="fas fa-star"></i> {{ post.level_name }}</span>
+                            {% if post.streak_days > 0 %}
+                            <span class="author-badge"><i class="fas fa-fire"></i> 连续{{ post.streak_days }}天</span>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                    </div>
+                    <span class="post-time">{{ post.created_at[:16] }}</span>
+                </div>
+            
+            <h1 class="post-detail-title">{{ post.title }}</h1>
+            
+            <div class="post-content">{{ post.content }}</div>
+            
+            <div class="post-footer">
+                <div class="post-stats">
+                    <span class="stat"><i class="fas fa-eye"></i> {{ post.views }}</span>
+                </div>
+                <div class="post-actions-container">
+                    <span class="post-category-badge {{ post.category }}">
+                        {% if post.category == 'self_discipline' %}自律打卡
+                        {% elif post.category == 'relapse' %}破戒反思
+                        {% elif post.category == 'reflection' %}心得体会
+                        {% elif post.category == 'encouragement' %}互相鼓励
+                        {% endif %}
+                    </span>
+                    <div class="post-actions">
+                        <button class="like-btn {% if liked %}liked{% endif %}" onclick="toggleLike({{ post.id }})">
+                            <span class="like-icon"><i class="fas fa-heart"></i></span>
+                            <span class="like-count">{{ post.like_count }}</span>
+                        </button>
+                        {% if user %}
+                        <button class="report-btn" onclick="showReportModal('post', {{ post.id }})">
+                            <i class="fas fa-flag"></i> 举报
+                        </button>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="reportModal" class="report-modal">
+            <div class="report-modal-content">
+                <div class="report-modal-header">
+                    <h3><i class="fas fa-flag"></i> 举报内容</h3>
+                    <button class="report-modal-close" onclick="hideReportModal()">&times;</button>
+                </div>
+                <form id="reportForm">
+                    <input type="hidden" id="reportTargetType" name="target_type">
+                    <input type="hidden" id="reportTargetId" name="target_id">
+                    <div class="report-options">
+                        <label class="report-option" onclick="selectReportOption(this)">
+                            <input type="radio" name="reason" value="垃圾广告">
+                            <span class="report-option-text">垃圾广告</span>
+                        </label>
+                        <label class="report-option" onclick="selectReportOption(this)">
+                            <input type="radio" name="reason" value="色情低俗">
+                            <span class="report-option-text">色情低俗</span>
+                        </label>
+                        <label class="report-option" onclick="selectReportOption(this)">
+                            <input type="radio" name="reason" value="违法违规">
+                            <span class="report-option-text">违法违规</span>
+                        </label>
+                        <label class="report-option" onclick="selectReportOption(this)">
+                            <input type="radio" name="reason" value="人身攻击">
+                            <span class="report-option-text">人身攻击</span>
+                        </label>
+                        <label class="report-option" onclick="selectReportOption(this)">
+                            <input type="radio" name="reason" value="其他原因">
+                            <span class="report-option-text">其他原因</span>
+                        </label>
+                    </div>
+                    <textarea class="report-textarea" id="reportDetail" placeholder="补充说明（可选）"></textarea>
+                    <button type="submit" class="report-submit-btn">提交举报</button>
+                </form>
+            </div>
+        </div>
+
+        {% if user %}
+        <div class="card">
+            <h3 class="card-title">发表评论</h3>
+            <form class="comment-form" method="post" action="/post/{{ post.id }}/comment">
+                <textarea name="content" class="form-control" placeholder="写下你的评论..." rows="3" required></textarea>
+                <div class="comment-form-footer">
+                    <label class="checkbox-label">
+                        <input type="checkbox" name="is_anonymous">
+                        匿名评论
+                    </label>
+                    <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-paper-plane"></i> 发表</button>
+                </div>
+            </form>
+        </div>
+        {% else %}
+        <div class="login-hint">
+            <a href="/login">登录</a> 后参与评论
+        </div>
+        {% endif %}
+
+        {% if comments %}
+        <div class="card">
+            <h3 class="card-title">评论 ({{ comments|length }})</h3>
+            <div class="comments-section">
+                {% for comment in comments %}
+                <div class="comment-card">
+                    <div class="comment-header">
+                        <div class="comment-author">
+                            {% if not comment.is_anonymous %}
+                            <a href="/profile/{{ comment.user_id }}" class="author-avatar-link">
+                                <span class="author-avatar-sm"><i class="fas fa-user-circle"></i></span>
+                                <span>{{ comment.username }}</span>
+                            </a>
+                            {% else %}
+                            <span class="author-avatar-sm"><i class="fas fa-user-circle"></i></span>
+                            <span>匿名用户</span>
+                            {% endif %}
+                        </div>
+                        <span class="comment-time">{{ comment.created_at[:16] }}</span>
+                    </div>
+                    <div class="comment-content">{{ comment.content }}</div>
+                    <div class="comment-actions">
+                        <button class="like-btn-sm {% if comment.liked %}liked{% endif %}" 
+                                data-comment-id="{{ comment.id }}" 
+                                {% if comment.liked %}style="color: #E53935;"{% endif %}
+                                onclick="toggleCommentLike({{ comment.id }})">
+                            <i class="fas fa-heart"></i> <span class="like-count-sm">{{ comment.like_count }}</span>
+                        </button>
+                        {% if user %}
+                        <button class="reply-btn" onclick="showReplyForm({{ comment.id }})">
+                            <i class="fas fa-reply"></i> 回复
+                        </button>
+                        {% endif %}
+                    </div>
+                    <div id="reply-form-{{ comment.id }}" class="reply-form" style="display: none;">
+                        <form method="post" action="/post/{{ post.id }}/comment">
+                            <input type="hidden" name="parent_id" value="{{ comment.id }}">
+                            <textarea name="content" class="form-control" placeholder="写下你的回复..." rows="2" required></textarea>
+                            <div class="reply-form-footer">
+                                <label class="checkbox-label">
+                                    <input type="checkbox" name="is_anonymous">
+                                    匿名
+                                </label>
+                                <button type="submit" class="btn btn-primary btn-sm">回复</button>
+                            </div>
+                        </form>
+                    </div>
+                    {% if comment.replies %}
+                    <div class="replies">
+                        {% for reply in comment.replies %}
+                        <div class="reply-item">
+                            <div class="comment-author">
+                                {% if not reply.is_anonymous %}
+                                <a href="/profile/{{ reply.user_id }}" class="author-avatar-link">
+                                    <span class="author-avatar-sm"><i class="fas fa-user-circle"></i></span>
+                                    <span>{{ reply.username }}</span>
+                                </a>
+                                {% else %}
+                                <span class="author-avatar-sm"><i class="fas fa-user-circle"></i></span>
+                                <span>匿名用户</span>
+                                {% endif %}
+                            </div>
+                            <div class="comment-content">{{ reply.content }}</div>
+                            <div class="comment-actions">
+                                <button class="like-btn-sm {% if reply.liked %}liked{% endif %}" 
+                                        data-comment-id="{{ reply.id }}" 
+                                        {% if reply.liked %}style="color: #E53935;"{% endif %}
+                                        onclick="toggleCommentLike({{ reply.id }})"><i class="fas fa-heart"></i> <span class="like-count-sm">{{ reply.like_count }}</span>
+                                </button>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <footer>
+            <p>戒了吗 © 2024 | 坚持就是胜利 <i class="fas fa-fist-raised"></i></p>
+        </footer>
+    </div>
+
+    <script>
+        function toggleLike(postId) {
+            const formData = new FormData();
+            formData.append('target_type', 'post');
+            formData.append('target_id', postId);
+            
+            fetch('/like', { method: 'POST', body: formData })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.error) {
+                        createNotification('error', '操作失败', data.error);
+                        return;
+                    }
+                    const btn = document.querySelector('.like-btn');
+                    btn.classList.toggle('liked', data.liked);
+                    btn.querySelector('.like-count').textContent = data.count;
+                });
+        }
+
+        function toggleCommentLike(commentId) {
+            const formData = new FormData();
+            formData.append('target_type', 'comment');
+            formData.append('target_id', commentId);
+            
+            fetch('/like', { method: 'POST', body: formData })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.error) {
+                        createNotification('error', '操作失败', data.error);
+                        return;
+                    }
+                    
+                    const btn = document.querySelector(`[data-comment-id="${commentId}"]`) || 
+                               document.querySelector(`button[onclick*="toggleCommentLike(${commentId})"]`);
+                    
+                    if (btn) {
+                        if (data.liked) {
+                            btn.classList.add('liked');
+                            btn.style.color = '#E53935';
+                        } else {
+                            btn.classList.remove('liked');
+                            btn.style.color = '';
+                        }
+                        const countSpan = btn.querySelector('.like-count-sm');
+                        if (countSpan) {
+                            countSpan.textContent = data.count;
+                        }
+                    }
+                    
+                    createNotification('success', data.liked ? '点赞成功' : '取消点赞', `当前 ${data.count} 个赞`);
+                });
+        }
+
+        function showReplyForm(commentId) {
+            const form = document.getElementById(`reply-form-${commentId}`);
+            form.style.display = form.style.display === 'none' ? 'block' : 'none';
+        }
+
+        function createNotification(type, title, message, duration = 4000) {
+            const container = document.getElementById('notification-container');
+            const notification = document.createElement('div');
+            notification.className = `notification ${type}`;
+            const icons = {
+                success: '<i class="fas fa-check-circle"></i>',
+                error: '<i class="fas fa-times-circle"></i>',
+                warning: '<i class="fas fa-exclamation-triangle"></i>',
+                info: '<i class="fas fa-info-circle"></i>'
+            };
+            notification.innerHTML = `
+                <div class="notification-icon">${icons[type]}</div>
+                <div class="notification-content">
+                    <div class="notification-title">${title}</div>
+                    ${message ? `<div class="notification-message">${message}</div>` : ''}
+                </div>
+                <button class="notification-close" onclick="closeNotification(this.parentElement)">
+                    <i class="fas fa-times"></i>
+                </button>
+            `;
+            container.appendChild(notification);
+            if (duration > 0) {
+                setTimeout(() => closeNotification(notification), duration);
+            }
+        }
+        
+        function closeNotification(notification) {
+            notification.classList.add('hide');
+            setTimeout(() => notification.remove(), 400);
+        }
+
+        function showReportModal(targetType, targetId) {
+            document.getElementById('reportTargetType').value = targetType;
+            document.getElementById('reportTargetId').value = targetId;
+            document.getElementById('reportModal').classList.add('show');
+        }
+
+        function hideReportModal() {
+            document.getElementById('reportModal').classList.remove('show');
+            document.querySelectorAll('.report-option').forEach(opt => opt.classList.remove('selected'));
+            document.getElementById('reportDetail').value = '';
+        }
+
+        function selectReportOption(element) {
+            document.querySelectorAll('.report-option').forEach(opt => opt.classList.remove('selected'));
+            element.classList.add('selected');
+            element.querySelector('input').checked = true;
+        }
+
+        document.getElementById('reportForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const selectedReason = document.querySelector('.report-option input:checked');
+            if (!selectedReason) {
+                createNotification('error', '请选择举报原因', '');
+                return;
+            }
+            
+            const formData = new FormData();
+            formData.append('target_type', document.getElementById('reportTargetType').value);
+            formData.append('target_id', document.getElementById('reportTargetId').value);
+            formData.append('reason', selectedReason.value);
+            
+            fetch('/report', { method: 'POST', body: formData })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.error) {
+                        createNotification('error', '举报失败', data.error);
+                    } else {
+                        createNotification('success', '举报成功', data.message);
+                        hideReportModal();
+                    }
+                });
+        });
+        
+        // WebSocket支持实时更新
+        let ws;
+        let wsReconnectAttempts = 0;
+        const MAX_RECONNECT_ATTEMPTS = 5;
+        const RECONNECT_DELAY = 2000;
+        const POST_ID = {{ post.id }};
+        
+        function connectWebSocket() {
+            const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsUrl = `${wsProtocol}//${window.location.host}/ws/messages`;
+            
+            ws = new WebSocket(wsUrl);
+            
+            ws.onopen = function() {
+                console.log('WebSocket connected');
+                wsReconnectAttempts = 0;
+                // 发送心跳
+                setInterval(() => {
+                    if (ws.readyState === WebSocket.OPEN) {
+                        ws.send(JSON.stringify({ type: 'ping' }));
+                    }
+                }, 30000);
+            };
+            
+            ws.onmessage = function(event) {
+                try {
+                    const data = JSON.parse(event.data);
+                    if (data.type === 'post_update' && data.post_id === POST_ID) {
+                        handlePostUpdate(data);
+                    } else if (data.type === 'notification_update') {
+                        updateNotificationBadge(data.unread_count);
+                    }
+                } catch (error) {
+                    console.error('Error processing WebSocket message:', error);
+                }
+            };
+            
+            ws.onclose = function() {
+                console.log('WebSocket disconnected');
+                reconnectWebSocket();
+            };
+            
+            ws.onerror = function(error) {
+                console.error('WebSocket error:', error);
+            };
+        }
+        
+        function reconnectWebSocket() {
+            if (wsReconnectAttempts < MAX_RECONNECT_ATTEMPTS) {
+                wsReconnectAttempts++;
+                console.log(`Attempting to reconnect... (${wsReconnectAttempts}/${MAX_RECONNECT_ATTEMPTS})`);
+                setTimeout(connectWebSocket, RECONNECT_DELAY * wsReconnectAttempts);
+            }
+        }
+        
+        function handlePostUpdate(data) {
+            if (data.update_type === 'like') {
+                handleLikeUpdate(data.data);
+            } else if (data.update_type === 'comment') {
+                handleCommentUpdate(data.data);
+            }
+        }
+        
+        function handleLikeUpdate(likeData) {
+            if (likeData.target_type === 'post' && likeData.target_id === POST_ID) {
+                const likeBtn = document.querySelector('.like-btn');
+                const likeCount = likeBtn.querySelector('.like-count');
+                likeCount.textContent = likeData.like_count;
+            } else if (likeData.target_type === 'comment') {
+                const commentEl = document.querySelector(`.comment[data-id="${likeData.target_id}"]`);
+                if (commentEl) {
+                    const likeCountEl = commentEl.querySelector('.like-count');
+                    if (likeCountEl) {
+                        likeCountEl.textContent = likeData.like_count;
+                    }
+                }
+            }
+        }
+        
+        function handleCommentUpdate(commentData) {
+            const comment = commentData.comment;
+            const parentId = commentData.parent_id;
+            
+            if (parentId) {
+                // 回复评论
+                const parentComment = document.querySelector(`.comment[data-id="${parentId}"]`);
+                if (parentComment) {
+                    const repliesContainer = parentComment.querySelector('.replies');
+                    if (repliesContainer) {
+                        const replyHtml = createCommentHtml(comment);
+                        repliesContainer.insertAdjacentHTML('beforeend', replyHtml);
+                    }
+                }
+            } else {
+                // 新评论
+                const commentsContainer = document.querySelector('.comments-container');
+                if (commentsContainer) {
+                    const commentHtml = createCommentHtml(comment);
+                    commentsContainer.insertAdjacentHTML('beforeend', commentHtml);
+                }
+            }
+        }
+        
+        function createCommentHtml(comment) {
+            return `
+                <div class="comment" data-id="${comment.id}">
+                    <div class="comment-header">
+                        <div class="comment-author">
+                            <span class="comment-avatar"><i class="fas fa-user-circle"></i></span>
+                            <span class="comment-author-name">${comment.username}</span>
+                            <span class="comment-badge"><i class="fas fa-star"></i> Lv.${comment.level}</span>
+                        </div>
+                        <span class="comment-time">${comment.created_at.substring(0, 16)}</span>
+                    </div>
+                    <div class="comment-content">${comment.content}</div>
+                    <div class="comment-actions">
+                        <button class="comment-like-btn" onclick="toggleCommentLike(${comment.id})">
+                            <i class="fas fa-heart"></i>
+                            <span class="like-count">0</span>
+                        </button>
+                        ${user ? `<button class="reply-btn" onclick="replyToComment(${comment.id}, '${comment.username}')">
+                            <i class="fas fa-reply"></i> 回复
+                        </button>` : ''}
+                        ${user ? `<button class="comment-report-btn" onclick="showReportModal('comment', ${comment.id})">
+                            <i class="fas fa-flag"></i>
+                        </button>` : ''}
+                    </div>
+                    <div class="replies"></div>
+                </div>
+            `;
+        }
+        
+        function updateNotificationBadge(unreadCount) {
+            const notificationBell = document.querySelector('.notification-bell:nth-child(2)');
+            if (!notificationBell) return;
+            
+            const existingBadge = notificationBell.querySelector('.notification-badge');
+            
+            if (unreadCount > 0) {
+                if (existingBadge) {
+                    existingBadge.textContent = unreadCount > 99 ? '99+' : unreadCount;
+                } else {
+                    const badge = document.createElement('span');
+                    badge.className = 'notification-badge';
+                    badge.textContent = unreadCount > 99 ? '99+' : unreadCount;
+                    notificationBell.appendChild(badge);
+                }
+            } else {
+                if (existingBadge) {
+                    existingBadge.remove();
+                }
+            }
+        }
+        
+        // 启动WebSocket
+        connectWebSocket();
+    </script>
+</body>
+</html>

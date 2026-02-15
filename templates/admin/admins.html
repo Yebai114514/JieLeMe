@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% block title %}管理员管理{% endblock %}
+{% block page_title %}管理员管理{% endblock %}
+
+{% block content %}
+<div class="toolbar">
+    <button type="button" class="btn btn-primary" onclick="showCreateModal()">
+        <i class="fas fa-plus"></i> 添加管理员
+    </button>
+</div>
+
+<div id="createModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>添加管理员</h3>
+            <button type="button" class="close-btn" onclick="hideCreateModal()">&times;</button>
+        </div>
+        <form method="POST" action="/admin/admins/create">
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>用户名</label>
+                    <input type="text" name="username" required placeholder="请输入用户名">
+                </div>
+                <div class="form-group">
+                    <label>密码</label>
+                    <input type="password" name="password" required placeholder="请输入密码">
+                </div>
+                <div class="form-group">
+                    <label>角色</label>
+                    <select name="role">
+                        <option value="admin">普通管理员</option>
+                        <option value="super_admin">超级管理员</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="hideCreateModal()">取消</button>
+                <button type="submit" class="btn btn-primary">添加</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3>管理员列表</h3>
+    </div>
+    <div class="card-body">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>用户名</th>
+                    <th>角色</th>
+                    <th>最后登录</th>
+                    <th>创建时间</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for a in admins %}
+                <tr>
+                    <td>{{ a.id }}</td>
+                    <td>{{ a.username }}</td>
+                    <td>
+                        {% if a.role == 'super_admin' %}
+                        <span class="status-badge super">超级管理员</span>
+                        {% else %}
+                        <span class="status-badge admin">普通管理员</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ a.last_login if a.last_login else '从未登录' }}</td>
+                    <td>{{ a.created_at[:16] }}</td>
+                    <td class="actions">
+                        {% if a.role != 'super_admin' or admins|length > 1 %}
+                        <form method="POST" action="/admin/admins/{{ a.id }}/delete" class="inline-form" onsubmit="return confirm('确定要删除此管理员吗？');">
+                            <button type="submit" class="btn btn-sm btn-danger" title="删除">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function showCreateModal() {
+    document.getElementById('createModal').style.display = 'flex';
+}
+
+function hideCreateModal() {
+    document.getElementById('createModal').style.display = 'none';
+}
+</script>
+{% endblock %}

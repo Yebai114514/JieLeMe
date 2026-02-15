@@ -1,0 +1,30 @@
+.like-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    border-radius: 20px;
+    background: var(--color-cream);
+    border: none;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    font-size: 0.9rem;
+}
+
+.like-btn:hover {
+    background: var(--color-sage-light);
+    transform: scale(1.05);
+}
+
+.like-btn.liked {
+    background: linear-gradient(135deg, #FFCDD2 0%, #EF9A9A 100%);
+}
+
+.like-icon {
+    font-size: 1rem;
+}
+
+.like-count {
+    font-weight: 600;
+    color: var(--color-brown);
+}

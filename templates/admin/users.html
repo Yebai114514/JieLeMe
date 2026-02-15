@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+
+{% block title %}用户管理{% endblock %}
+{% block page_title %}用户管理{% endblock %}
+
+{% block content %}
+<div class="toolbar">
+    <form method="GET" class="search-form">
+        <div class="search-group">
+            <input type="text" name="search" value="{{ search }}" placeholder="搜索用户名...">
+            <select name="status">
+                <option value="">全部状态</option>
+                <option value="banned" {% if status == 'banned' %}selected{% endif %}>已封禁</option>
+            </select>
+            <button type="submit" class="btn btn-primary">
+                <i class="fas fa-search"></i> 搜索
+            </button>
+            <a href="/admin/users" class="btn btn-secondary">
+                <i class="fas fa-redo"></i> 重置
+            </a>
+        </div>
+    </form>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3>用户列表 <span class="count">共 {{ total }} 个用户</span></h3>
+    </div>
+    <div class="card-body">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>用户名</th>
+                    <th>等级</th>
+                    <th>元气值</th>
+                    <th>经验值</th>
+                    <th>帖子数</th>
+                    <th>评论数</th>
+                    <th>状态</th>
+                    <th>注册时间</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for user in users %}
+                <tr>
+                    <td>{{ user.id }}</td>
+                    <td>
+                        <a href="/admin/users/{{ user.id }}">{{ user.username }}</a>
+                    </td>
+                    <td>{{ user.level }}</td>
+                    <td>{{ user.currency }}</td>
+                    <td>{{ user.exp }}</td>
+                    <td>{{ user.post_count }}</td>
+                    <td>{{ user.comment_count }}</td>
+                    <td>
+                        {% if user.is_banned %}
+                        <span class="status-badge banned">已封禁</span>
+                        {% else %}
+                        <span class="status-badge active">正常</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ user.created_at[:10] }}</td>
+                    <td class="actions">
+                        <a href="/admin/users/{{ user.id }}" class="btn btn-sm btn-info">
+                            <i class="fas fa-eye"></i>
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        
+        {% if total_pages > 1 %}
+        <div class="pagination">
+            {% if page > 1 %}
+            <a href="?page={{ page - 1 }}&search={{ search }}&status={{ status }}" class="btn btn-sm">
+                <i class="fas fa-chevron-left"></i>
+            </a>
+            {% endif %}
+            
+            <span class="page-info">第 {{ page }} / {{ total_pages }} 页</span>
+            
+            {% if page < total_pages %}
+            <a href="?page={{ page + 1 }}&search={{ search }}&status={{ status }}" class="btn btn-sm">
+                <i class="fas fa-chevron-right"></i>
+            </a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

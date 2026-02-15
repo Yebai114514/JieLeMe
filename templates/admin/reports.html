@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+
+{% block title %}举报处理{% endblock %}
+{% block page_title %}举报处理{% endblock %}
+
+{% block content %}
+<div class="toolbar">
+    <form method="GET" class="search-form">
+        <div class="search-group">
+            <select name="status">
+                <option value="">全部状态</option>
+                <option value="pending" {% if status == 'pending' %}selected{% endif %}>待处理</option>
+                <option value="approved" {% if status == 'approved' %}selected{% endif %}>已通过</option>
+                <option value="rejected" {% if status == 'rejected' %}selected{% endif %}>已驳回</option>
+            </select>
+            <button type="submit" class="btn btn-primary">
+                <i class="fas fa-filter"></i> 筛选
+            </button>
+            <a href="/admin/reports" class="btn btn-secondary">
+                <i class="fas fa-redo"></i> 重置
+            </a>
+        </div>
+    </form>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3>举报列表 <span class="count">共 {{ total }} 条举报</span></h3>
+    </div>
+    <div class="card-body">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>举报人</th>
+                    <th>举报对象</th>
+                    <th>举报原因</th>
+                    <th>状态</th>
+                    <th>举报时间</th>
+                    <th>处理人</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for report in reports %}
+                <tr>
+                    <td>{{ report.id }}</td>
+                    <td>{{ report.reporter_name }}</td>
+                    <td>
+                        {% if report.target_type == 'post' %}
+                        <a href="/post/{{ report.target_id }}" target="_blank">帖子 #{{ report.target_id }}</a>
+                        {% elif report.target_type == 'comment' %}
+                        评论 #{{ report.target_id }}
+                        {% elif report.target_type == 'user' %}
+                        用户 #{{ report.target_id }}
+                        {% else %}
+                        {{ report.target_type }} #{{ report.target_id }}
+                        {% endif %}
+                    </td>
+                    <td>{{ report.reason[:30] }}{% if report.reason|length > 30 %}...{% endif %}</td>
+                    <td>
+                        {% if report.status == 'pending' %}
+                        <span class="status-badge pending">待处理</span>
+                        {% elif report.status == 'approved' %}
+                        <span class="status-badge approved">已通过</span>
+                        {% elif report.status == 'rejected' %}
+                        <span class="status-badge rejected">已驳回</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ report.created_at[:16] }}</td>
+                    <td>{{ report.handler_name if report.handler_name else '-' }}</td>
+                    <td class="actions">
+                        {% if report.status == 'pending' %}
+                        <form method="POST" action="/admin/reports/{{ report.id }}/handle" class="inline-form">
+                            <input type="hidden" name="action" value="approved">
+                            <button type="submit" class="btn btn-sm btn-success" title="通过">
+                                <i class="fas fa-check"></i>
+                            </button>
+                        </form>
+                        <form method="POST" action="/admin/reports/{{ report.id }}/handle" class="inline-form">
+                            <input type="hidden" name="action" value="rejected">
+                            <button type="submit" class="btn btn-sm btn-warning" title="驳回">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        
+        {% if total_pages > 1 %}
+        <div class="pagination">
+            {% if page > 1 %}
+            <a href="?page={{ page - 1 }}&status={{ status }}" class="btn btn-sm">
+                <i class="fas fa-chevron-left"></i>
+            </a>
+            {% endif %}
+            
+            <span class="page-info">第 {{ page }} / {{ total_pages }} 页</span>
+            
+            {% if page < total_pages %}
+            <a href="?page={{ page + 1 }}&status={{ status }}" class="btn btn-sm">
+                <i class="fas fa-chevron-right"></i>
+            </a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

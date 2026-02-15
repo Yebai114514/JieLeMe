@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0, minimum-scale=1.0">
+    <title>消息通知 - 戒了吗</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="header-content">
+                <div class="header-left">
+                    <h1><i class="fas fa-seedling"></i> 戒了吗</h1>
+                    <p>坚持每一天，遇见更好的自己</p>
+                </div>
+                <div class="header-right">
+                    {% if user %}
+                    <div class="user-notification-container">
+                        <a href="/messages" class="notification-bell" title="私信">
+                            <i class="fas fa-envelope"></i>
+                            {% if unread_messages > 0 %}
+                            <span class="notification-badge">{{ unread_messages if unread_messages < 100 else '99+' }}</span>
+                            {% endif %}
+                        </a>
+                        <a href="/notifications" class="notification-bell" title="消息通知">
+                            <i class="fas fa-bell"></i>
+                            {% if unread_count > 0 %}
+                            <span class="notification-badge">{{ unread_count if unread_count < 100 else '99+' }}</span>
+                            {% endif %}
+                        </a>
+                        <div class="user-info">
+                            <span class="level-badge">{{ level_info.name }}</span>
+                            <span class="username">{{ user.username }}</span>
+                            <span class="currency"><i class="fas fa-coins"></i> {{ user.currency }}</span>
+                        </div>
+                    </div>
+                    {% endif %}
+                    <nav>
+                        <a href="/">首页</a>
+                        <a href="/ranking">排行榜</a>
+                        <a href="/community">社区</a>
+                        {% if user %}
+                        <a href="/profile">我的</a>
+                        {% else %}
+                        <a href="/login">登录</a>
+                        <a href="/register">注册</a>
+                        {% endif %}
+                    </nav>
+                </div>
+            </div>
+        </header>
+
+        <main class="main-content">
+            <div class="page-header">
+                <h1><i class="fas fa-bell"></i> 消息通知</h1>
+                <div class="page-actions">
+                    <button class="btn btn-secondary" onclick="markAllRead()">
+                        <i class="fas fa-check-double"></i> 全部已读
+                    </button>
+                    <button class="btn btn-secondary" onclick="deleteRead()">
+                        <i class="fas fa-trash"></i> 清除已读
+                    </button>
+                </div>
+            </div>
+
+            {% if unread_count > 0 %}
+            <div class="unread-banner">
+                <i class="fas fa-info-circle"></i>
+                您有 <strong>{{ unread_count }}</strong> 条未读消息
+            </div>
+            {% endif %}
+
+            <div class="notifications-list">
+                {% for notification in notifications %}
+                <div class="notification-item {% if not notification.is_read %}unread{% endif %}" data-id="{{ notification.id }}">
+                    <div class="notification-icon {{ notification.type }}">
+                        {% if notification.type == 'like_post' or notification.type == 'like_comment' %}
+                        <i class="fas fa-heart"></i>
+                        {% elif notification.type == 'comment_post' %}
+                        <i class="fas fa-comment"></i>
+                        {% elif notification.type == 'reply_comment' %}
+                        <i class="fas fa-reply"></i>
+                        {% elif notification.type == 'level_up' %}
+                        <i class="fas fa-arrow-up"></i>
+                        {% elif notification.type == 'achievement' %}
+                        <i class="fas fa-trophy"></i>
+                        {% elif notification.type == 'system' %}
+                        <i class="fas fa-cog"></i>
+                        {% elif notification.type == 'announcement' %}
+                        <i class="fas fa-bullhorn"></i>
+                        {% else %}
+                        <i class="fas fa-bell"></i>
+                        {% endif %}
+                    </div>
+                    <div class="notification-content">
+                        <div class="notification-title">{{ notification.title }}</div>
+                        <div class="notification-text">{{ notification.content }}</div>
+                        <div class="notification-meta">
+                            <span class="notification-time">
+                                <i class="fas fa-clock"></i> {{ notification.created_at }}
+                            </span>
+                            {% if notification.sender_name %}
+                            <span class="notification-sender">
+                                <i class="fas fa-user"></i> {{ notification.sender_name }}
+                            </span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="notification-actions">
+                        {% if notification.target_type and notification.target_id %}
+                        <a href="{% if notification.target_type == 'post' %}/post/{{ notification.target_id }}{% elif notification.target_type == 'user' %}/profile{% endif %}" class="btn btn-sm btn-primary">
+                            <i class="fas fa-eye"></i> 查看
+                        </a>
+                        {% endif %}
+                        {% if not notification.is_read %}
+                        <button class="btn btn-sm btn-secondary" onclick="markRead({{ notification.id }})">
+                            <i class="fas fa-check"></i>
+                        </button>
+                        {% endif %}
+                        <button class="btn btn-sm btn-danger" onclick="deleteNotification({{ notification.id }})">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+                {% endfor %}
+                {% if not notifications %}
+                <div class="empty-state">
+                    <i class="fas fa-bell-slash"></i>
+                    <p>暂无通知消息</p>
+                </div>
+                {% endif %}
+            </div>
+
+            {% if total_pages > 1 %}
+            <div class="pagination">
+                {% if page > 1 %}
+                <a href="?page={{ page - 1 }}" class="btn btn-secondary">
+                    <i class="fas fa-chevron-left"></i> 上一页
+                </a>
+                {% endif %}
+                
+                <span class="page-info">第 {{ page }} / {{ total_pages }} 页</span>
+                
+                {% if page < total_pages %}
+                <a href="?page={{ page + 1 }}" class="btn btn-secondary">
+                    下一页 <i class="fas fa-chevron-right"></i>
+                </a>
+                {% endif %}
+            </div>
+            {% endif %}
+        </main>
+    </div>
+
+    <script>
+        function markRead(notificationId) {
+            fetch(`/api/notifications/${notificationId}/read`, { method: 'POST' })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        location.reload();
+                    }
+                });
+        }
+
+        function markAllRead() {
+            fetch('/api/notifications/read-all', { method: 'POST' })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        location.reload();
+                    }
+                });
+        }
+
+        function deleteNotification(notificationId) {
+            if (!confirm('确定要删除这条通知吗？')) return;
+            
+            fetch(`/api/notifications/${notificationId}`, { method: 'DELETE' })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        document.querySelector(`.notification-item[data-id="${notificationId}"]`).remove();
+                    }
+                });
+        }
+
+        function deleteRead() {
+            if (!confirm('确定要清除所有已读通知吗？')) return;
+            
+            fetch('/api/notifications/clear-read', { method: 'DELETE' })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        location.reload();
+                    }
+                });
+        }
+    </script>
+</body>
+</html>

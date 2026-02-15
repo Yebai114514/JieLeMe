@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+
+{% block title %}用户详情 - {{ user.username }}{% endblock %}
+{% block page_title %}用户详情{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+    <a href="/admin/users"><i class="fas fa-arrow-left"></i> 返回用户列表</a>
+</div>
+
+<div class="user-detail-grid">
+    <div class="card user-info-card">
+        <div class="card-header">
+            <h3><i class="fas fa-user"></i> 基本信息</h3>
+        </div>
+        <div class="card-body">
+            <div class="user-avatar">
+                <i class="fas fa-user-circle"></i>
+            </div>
+            <div class="user-basic-info">
+                <h2>{{ user.username }}</h2>
+                <p class="user-id">ID: {{ user.id }}</p>
+                <p class="user-level">等级: {{ user.level }}</p>
+                <p class="user-date">注册时间: {{ user.created_at }}</p>
+            </div>
+            
+            <div class="user-stats">
+                <div class="stat-item">
+                    <span class="stat-value">{{ user.currency }}</span>
+                    <span class="stat-label">元气值</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-value">{{ user.exp }}</span>
+                    <span class="stat-label">经验值</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-value">{{ user.post_count }}</span>
+                    <span class="stat-label">帖子</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-value">{{ user.comment_count }}</span>
+                    <span class="stat-label">评论</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-value">{{ user.checkin_count }}</span>
+                    <span class="stat-label">打卡</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="card">
+        <div class="card-header">
+            <h3><i class="fas fa-calendar-check"></i> 打卡记录</h3>
+        </div>
+        <div class="card-body">
+            {% if user.record %}
+            <div class="record-info">
+                <div class="record-item">
+                    <span class="label">当前连续</span>
+                    <span class="value">{{ user.record.current_days }} 天</span>
+                </div>
+                <div class="record-item">
+                    <span class="label">最长连续</span>
+                    <span class="value">{{ user.record.max_days }} 天</span>
+                </div>
+                <div class="record-item">
+                    <span class="label">总打卡次数</span>
+                    <span class="value">{{ user.record.total_checkins }} 次</span>
+                </div>
+                <div class="record-item">
+                    <span class="label">开始日期</span>
+                    <span class="value">{{ user.record.start_date }}</span>
+                </div>
+            </div>
+            {% else %}
+            <p class="empty-text">暂无打卡记录</p>
+            {% endif %}
+        </div>
+    </div>
+    
+    <div class="card">
+        <div class="card-header">
+            <h3><i class="fas fa-coins"></i> 调整元气值</h3>
+        </div>
+        <div class="card-body">
+            <form method="POST" action="/admin/users/{{ user.id }}/currency" class="inline-form">
+                <input type="number" name="amount" placeholder="输入增减数量（正数增加，负数减少）" required>
+                <button type="submit" class="btn btn-primary">调整</button>
+            </form>
+        </div>
+    </div>
+    
+    <div class="card">
+        <div class="card-header">
+            <h3><i class="fas fa-ban"></i> 封禁管理</h3>
+        </div>
+        <div class="card-body">
+            {% if user.active_ban %}
+            <div class="ban-info">
+                <p><strong>当前封禁状态：</strong>
+                    {% if user.active_ban.ban_type == 'permanent' %}永久封禁
+                    {% else %}临时封禁{% endif %}
+                </p>
+                <p><strong>封禁原因：</strong>{{ user.active_ban.reason }}</p>
+                {% if user.active_ban.end_time %}
+                <p><strong>解封时间：</strong>{{ user.active_ban.end_time }}</p>
+                {% endif %}
+                <p><strong>封禁时间：</strong>{{ user.active_ban.created_at }}</p>
+                
+                <form method="POST" action="/admin/users/{{ user.id }}/unban" class="inline-form">
+                    <button type="submit" class="btn btn-success">解除封禁</button>
+                </form>
+            </div>
+            {% else %}
+            <form method="POST" action="/admin/users/{{ user.id }}/ban" class="ban-form">
+                <div class="form-group">
+                    <label>封禁类型</label>
+                    <select name="ban_type" id="banType">
+                        <option value="temporary">临时封禁</option>
+                        <option value="permanent">永久封禁</option>
+                    </select>
+                </div>
+                <div class="form-group" id="durationGroup">
+                    <label>封禁天数</label>
+                    <input type="number" name="duration_days" value="7" min="1">
+                </div>
+                <div class="form-group">
+                    <label>封禁原因</label>
+                    <textarea name="reason" rows="3" required placeholder="请输入封禁原因"></textarea>
+                </div>
+                <button type="submit" class="btn btn-danger">确认封禁</button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+    
+    <div class="card">
+        <div class="card-header">
+            <h3><i class="fas fa-trash-alt"></i> 危险操作</h3>
+        </div>
+        <div class="card-body">
+            <div class="danger-zone">
+                <p class="warning-text">删除用户将同时删除该用户的所有数据，此操作不可恢复！</p>
+                <form method="POST" action="/admin/users/{{ user.id }}/delete" onsubmit="return confirm('确定要删除此用户吗？此操作不可恢复！');">
+                    <button type="submit" class="btn btn-danger">删除用户</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('banType').addEventListener('change', function() {
+    const durationGroup = document.getElementById('durationGroup');
+    if (this.value === 'permanent') {
+        durationGroup.style.display = 'none';
+    } else {
+        durationGroup.style.display = 'block';
+    }
+});
+</script>
+{% endblock %}

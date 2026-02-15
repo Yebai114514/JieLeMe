@@ -1,0 +1,1482 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0, minimum-scale=1.0">
+    <title>私信 - 戒了吗</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .messages-container {
+            display: flex;
+            height: calc(100vh - 250px);
+            min-height: 500px;
+            background: var(--color-white);
+            border-radius: var(--radius);
+            overflow: hidden;
+            box-shadow: var(--shadow-soft);
+        }
+        
+        .conversations-sidebar {
+            width: 300px;
+            border-right: 1px solid var(--color-cream);
+            display: flex;
+            flex-direction: column;
+            background: var(--color-bg);
+        }
+        
+        .conversations-header {
+            padding: 20px;
+            border-bottom: 1px solid var(--color-cream);
+            background: var(--color-white);
+        }
+        
+        .conversations-header h2 {
+            font-size: 1.2rem;
+            color: var(--color-brown);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        
+        .conversations-header h2 i {
+            color: var(--color-olive);
+        }
+        
+        .new-chat-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: none;
+            background: linear-gradient(135deg, var(--color-sage) 0%, var(--color-olive) 100%);
+            color: var(--color-white);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9rem;
+        }
+        
+        .new-chat-btn:hover {
+            transform: scale(1.1);
+        }
+        
+        .search-container {
+            padding: 0 15px 15px;
+        }
+        
+        .search-input-wrapper {
+            position: relative;
+        }
+        
+        .search-input {
+            width: 100%;
+            padding: 10px 15px 10px 38px;
+            border: 2px solid var(--color-cream);
+            border-radius: 20px;
+            font-size: 0.9rem;
+            transition: all 0.2s ease;
+            background: var(--color-bg);
+        }
+        
+        .search-input:focus {
+            outline: none;
+            border-color: var(--color-sage);
+        }
+        
+        .search-icon {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--color-text-light);
+            font-size: 0.9rem;
+        }
+        
+        .search-results {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: var(--color-white);
+            border-radius: 12px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.15);
+            max-height: 300px;
+            overflow-y: auto;
+            z-index: 100;
+            display: none;
+        }
+        
+        .search-results.show {
+            display: block;
+        }
+        
+        .search-result-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 15px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border-bottom: 1px solid var(--color-cream);
+        }
+        
+        .search-result-item:last-child {
+            border-bottom: none;
+        }
+        
+        .search-result-item:hover {
+            background: var(--color-cream);
+        }
+        
+        .search-result-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--color-sage) 0%, var(--color-olive) 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--color-white);
+            font-weight: 600;
+            flex-shrink: 0;
+        }
+        
+        .search-result-avatar img {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+        
+        .search-result-info {
+            flex: 1;
+            min-width: 0;
+        }
+        
+        .search-result-name {
+            font-weight: 600;
+            color: var(--color-text);
+            font-size: 0.9rem;
+        }
+        
+        .search-result-level {
+            font-size: 0.75rem;
+            color: var(--color-text-light);
+        }
+        
+        .search-result-bio {
+            font-size: 0.8rem;
+            color: var(--color-text-light);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        .search-no-result {
+            padding: 20px;
+            text-align: center;
+            color: var(--color-text-light);
+            font-size: 0.9rem;
+        }
+        
+        .conversations-list {
+            flex: 1;
+            overflow-y: auto;
+        }
+        
+        .conversation-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 15px 20px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border-bottom: 1px solid var(--color-cream);
+            position: relative;
+            text-decoration: none;
+            color: inherit;
+        }
+        
+        .conversation-item:hover {
+            background: var(--color-cream);
+        }
+        
+        .conversation-item.active {
+            background: linear-gradient(135deg, var(--color-sage-light) 0%, var(--color-sage) 100%);
+        }
+        
+        .conversation-item.active .conversation-name {
+            color: var(--color-white);
+        }
+        
+        .conversation-item.active .conversation-preview {
+            color: rgba(255,255,255,0.8);
+        }
+        
+        .conversation-avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--color-sage) 0%, var(--color-olive) 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--color-white);
+            font-size: 1.2rem;
+            font-weight: 600;
+            flex-shrink: 0;
+        }
+        
+        .conversation-info {
+            flex: 1;
+            min-width: 0;
+        }
+        
+        .conversation-name {
+            font-weight: 600;
+            color: var(--color-text);
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .conversation-time {
+            font-size: 0.75rem;
+            color: var(--color-text-light);
+            font-weight: 400;
+        }
+        
+        .conversation-preview {
+            font-size: 0.85rem;
+            color: var(--color-text-light);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        .conversation-unread {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            min-width: 20px;
+            height: 20px;
+            padding: 0 6px;
+            background: linear-gradient(135deg, #ef5350 0%, #e53935 100%);
+            color: white;
+            font-size: 0.75rem;
+            font-weight: 600;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .chat-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: var(--color-white);
+        }
+        
+        .chat-header {
+            padding: 15px 25px;
+            border-bottom: 1px solid var(--color-cream);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--color-white);
+        }
+        
+        .chat-user-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .chat-user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--color-sage) 0%, var(--color-olive) 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--color-white);
+            font-weight: 600;
+        }
+        
+        .chat-user-name {
+            font-weight: 600;
+            color: var(--color-text);
+        }
+        
+        .chat-user-level {
+            font-size: 0.8rem;
+            color: var(--color-text-light);
+        }
+        
+        .chat-actions {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .chat-action-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: none;
+            background: var(--color-cream);
+            color: var(--color-olive);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .chat-action-btn:hover {
+            background: var(--color-sage);
+            color: var(--color-white);
+        }
+        
+        .messages-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            background: linear-gradient(180deg, var(--color-bg) 0%, var(--color-white) 100%);
+        }
+        
+        .message-wrapper {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .message-wrapper.sent {
+            align-items: flex-end;
+        }
+        
+        .message-wrapper.received {
+            align-items: flex-start;
+        }
+        
+        .message-bubble {
+            max-width: 70%;
+            padding: 12px 18px;
+            border-radius: 20px;
+            position: relative;
+            word-wrap: break-word;
+        }
+        
+        .message-wrapper.sent .message-bubble {
+            background: linear-gradient(135deg, var(--color-sage) 0%, var(--color-olive) 100%);
+            color: var(--color-white);
+            border-bottom-right-radius: 6px;
+        }
+        
+        .message-wrapper.received .message-bubble {
+            background: var(--color-cream);
+            color: var(--color-text);
+            border-bottom-left-radius: 6px;
+        }
+        
+        .message-content {
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+        
+        .message-time {
+            font-size: 0.7rem;
+            margin-top: 5px;
+            opacity: 0.7;
+        }
+        
+        .message-status {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 0.7rem;
+            margin-top: 4px;
+        }
+        
+        .message-status i {
+            font-size: 0.65rem;
+        }
+        
+        .message-status.read {
+            color: var(--color-sage);
+        }
+        
+        .chat-input-area {
+            padding: 20px;
+            border-top: 1px solid var(--color-cream);
+            background: var(--color-white);
+        }
+        
+        .chat-input-container {
+            display: flex;
+            gap: 12px;
+            align-items: flex-end;
+        }
+        
+        .chat-input-wrapper {
+            flex: 1;
+            position: relative;
+        }
+        
+        .chat-input {
+            width: 100%;
+            padding: 14px 18px;
+            border: 2px solid var(--color-cream);
+            border-radius: 25px;
+            font-size: 0.95rem;
+            resize: none;
+            max-height: 120px;
+            min-height: 48px;
+            font-family: inherit;
+            transition: all 0.2s ease;
+        }
+        
+        .chat-input:focus {
+            outline: none;
+            border-color: var(--color-sage);
+        }
+        
+        .send-btn {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            border: none;
+            background: linear-gradient(135deg, var(--color-sage) 0%, var(--color-olive) 100%);
+            color: var(--color-white);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+        }
+        
+        .send-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 15px rgba(160, 162, 122, 0.4);
+        }
+        
+        .send-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .empty-chat {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: var(--color-text-light);
+            padding: 40px;
+        }
+        
+        .empty-chat i {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+        
+        .empty-chat h3 {
+            font-size: 1.3rem;
+            color: var(--color-text);
+            margin-bottom: 10px;
+        }
+        
+        .empty-chat p {
+            font-size: 0.95rem;
+        }
+        
+        .load-more-btn {
+            text-align: center;
+            padding: 10px;
+        }
+        
+        .load-more-btn button {
+            background: none;
+            border: none;
+            color: var(--color-olive);
+            cursor: pointer;
+            font-size: 0.9rem;
+            padding: 8px 16px;
+            border-radius: 20px;
+            transition: all 0.2s ease;
+        }
+        
+        .load-more-btn button:hover {
+            background: var(--color-cream);
+        }
+        
+        .typing-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 18px;
+            background: var(--color-cream);
+            border-radius: 20px;
+            border-bottom-left-radius: 6px;
+        }
+        
+        .typing-dots {
+            display: flex;
+            gap: 4px;
+        }
+        
+        .typing-dots span {
+            width: 8px;
+            height: 8px;
+            background: var(--color-olive);
+            border-radius: 50%;
+            animation: typingBounce 1.4s infinite ease-in-out;
+        }
+        
+        .typing-dots span:nth-child(1) { animation-delay: 0s; }
+        .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+        
+        @keyframes typingBounce {
+            0%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-6px); }
+        }
+        
+        .new-conversation-hint {
+            text-align: center;
+            padding: 20px;
+            background: linear-gradient(135deg, var(--color-cream) 0%, var(--color-sage-light) 100%);
+            border-radius: var(--radius);
+            margin: 20px;
+        }
+        
+        .new-conversation-hint p {
+            color: var(--color-brown);
+            margin-bottom: 10px;
+        }
+        
+        @media (max-width: 768px) {
+            /* 移动端消息容器 */
+            .messages-container {
+                flex-direction: column;
+                height: 100%;
+                min-height: calc(100vh - var(--mobile-header-height) - var(--mobile-footer-height));
+                border-radius: 12px;
+                overflow: hidden;
+            }
+            
+            /* 移动端对话侧边栏 */
+            .conversations-sidebar {
+                width: 100%;
+                max-height: 60px;
+                border-right: none;
+                border-bottom: 1px solid var(--color-cream);
+                background: var(--color-white);
+            }
+            
+            .conversations-header {
+                padding: 12px 16px;
+                border-bottom: none;
+            }
+            
+            .conversations-header h2 {
+                font-size: 1rem;
+                gap: 8px;
+            }
+            
+            .new-chat-btn {
+                width: 28px;
+                height: 28px;
+                font-size: 0.8rem;
+            }
+            
+            .search-container {
+                padding: 0 12px 12px;
+            }
+            
+            .search-input {
+                padding: 8px 12px 8px 32px;
+                font-size: 0.85rem;
+                border-radius: 16px;
+            }
+            
+            .search-icon {
+                font-size: 0.8rem;
+                left: 10px;
+            }
+            
+            /* 移动端对话列表 */
+            .conversations-list {
+                display: flex;
+                overflow-x: auto;
+                flex-direction: row;
+                padding: 8px 12px;
+                gap: 8px;
+            }
+            
+            .conversation-item {
+                flex-direction: column;
+                text-align: center;
+                min-width: 70px;
+                padding: 8px;
+                border: 2px solid transparent;
+                border-radius: 10px;
+                background: var(--color-bg);
+            }
+            
+            .conversation-item:hover {
+                background: var(--color-cream);
+            }
+            
+            .conversation-item.active {
+                border-color: var(--color-sage);
+                background: var(--color-white);
+                box-shadow: 0 2px 8px rgba(185, 194, 131, 0.2);
+            }
+            
+            .conversation-avatar {
+                width: 40px;
+                height: 40px;
+                font-size: 1rem;
+                margin-bottom: 4px;
+            }
+            
+            .conversation-info {
+                display: none;
+            }
+            
+            .conversation-unread {
+                top: 4px;
+                right: 4px;
+                min-width: 18px;
+                height: 18px;
+                font-size: 0.7rem;
+                padding: 0 5px;
+            }
+            
+            /* 移动端聊天区域 */
+            .chat-area {
+                flex: 1;
+                min-height: 300px;
+            }
+            
+            .chat-header {
+                padding: 12px 16px;
+                border-bottom: 1px solid var(--color-cream);
+                background: var(--color-white);
+            }
+            
+            .chat-user-info {
+                gap: 10px;
+            }
+            
+            .chat-user-avatar {
+                width: 36px;
+                height: 36px;
+                font-size: 0.9rem;
+            }
+            
+            .chat-user-name {
+                font-size: 0.95rem;
+            }
+            
+            .chat-user-level {
+                font-size: 0.75rem;
+            }
+            
+            .chat-actions {
+                gap: 8px;
+            }
+            
+            .chat-action-btn {
+                width: 32px;
+                height: 32px;
+                font-size: 0.85rem;
+            }
+            
+            /* 移动端消息列表 */
+            .messages-list {
+                padding: 12px;
+                gap: 10px;
+                background: var(--color-bg);
+            }
+            
+            .message-bubble {
+                max-width: 85%;
+                padding: 10px 14px;
+                border-radius: 16px;
+            }
+            
+            .message-wrapper.sent .message-bubble {
+                border-bottom-right-radius: 4px;
+            }
+            
+            .message-wrapper.received .message-bubble {
+                border-bottom-left-radius: 4px;
+            }
+            
+            .message-content {
+                font-size: 0.9rem;
+                line-height: 1.4;
+            }
+            
+            .message-time {
+                font-size: 0.65rem;
+                margin-top: 4px;
+            }
+            
+            .message-status {
+                font-size: 0.65rem;
+                margin-top: 3px;
+                gap: 3px;
+            }
+            
+            .message-status i {
+                font-size: 0.6rem;
+            }
+            
+            /* 移动端输入区域 */
+            .chat-input-area {
+                padding: 12px;
+                border-top: 1px solid var(--color-cream);
+                background: var(--color-white);
+            }
+            
+            .chat-input-container {
+                gap: 8px;
+            }
+            
+            .chat-input {
+                padding: 10px 14px;
+                font-size: 0.9rem;
+                border-radius: 20px;
+                min-height: 40px;
+                max-height: 100px;
+            }
+            
+            .send-btn {
+                width: 40px;
+                height: 40px;
+                font-size: 1rem;
+            }
+            
+            /* 移动端空聊天状态 */
+            .empty-chat {
+                padding: 30px 20px;
+            }
+            
+            .empty-chat i {
+                font-size: 3rem;
+                margin-bottom: 16px;
+            }
+            
+            .empty-chat h3 {
+                font-size: 1.2rem;
+                margin-bottom: 8px;
+            }
+            
+            .empty-chat p {
+                font-size: 0.85rem;
+                text-align: center;
+            }
+            
+            /* 移动端加载更多按钮 */
+            .load-more-btn {
+                padding: 8px;
+            }
+            
+            .load-more-btn button {
+                font-size: 0.8rem;
+                padding: 6px 12px;
+                border-radius: 16px;
+            }
+            
+            /* 移动端正在输入指示器 */
+            .typing-indicator {
+                padding: 10px 14px;
+                border-radius: 16px;
+                gap: 6px;
+            }
+            
+            .typing-dots span {
+                width: 6px;
+                height: 6px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="header-content">
+                <div class="header-left">
+                    <h1><i class="fas fa-seedling"></i> 戒了吗</h1>
+                    <p>坚持每一天，遇见更好的自己</p>
+                </div>
+                <div class="header-right">
+                    {% if user %}
+                    <div class="user-notification-container">
+                        <a href="/messages" class="notification-bell" title="私信">
+                            <i class="fas fa-envelope"></i>
+                            {% if unread_messages > 0 %}
+                            <span class="notification-badge">{{ unread_messages if unread_messages < 100 else '99+' }}</span>
+                            {% endif %}
+                        </a>
+                        <a href="/notifications" class="notification-bell" title="消息通知">
+                            <i class="fas fa-bell"></i>
+                            {% if unread_notifications > 0 %}
+                            <span class="notification-badge">{{ unread_notifications if unread_notifications < 100 else '99+' }}</span>
+                            {% endif %}
+                        </a>
+                        <div class="user-info">
+                            <span class="level-badge">{{ level_info.name }}</span>
+                            <span class="username">{{ user.username }}</span>
+                            <span class="currency"><i class="fas fa-coins"></i> {{ user.currency }}</span>
+                        </div>
+                    </div>
+                    {% endif %}
+                    <nav>
+                        <a href="/">首页</a>
+                        <a href="/ranking">排行榜</a>
+                        <a href="/community">社区</a>
+                        {% if user %}
+                        <a href="/profile">我的</a>
+                        {% else %}
+                        <a href="/login">登录</a>
+                        <a href="/register">注册</a>
+                        {% endif %}
+                    </nav>
+                </div>
+            </div>
+        </header>
+
+        <main class="main-content">
+            <div class="messages-container">
+                <div class="conversations-sidebar">
+                    <div class="conversations-header">
+                        <h2>
+                            <span><i class="fas fa-comments"></i> 私信</span>
+                            <button class="new-chat-btn" onclick="toggleSearch()" title="发起聊天">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                        </h2>
+                    </div>
+                    <div class="search-container" id="searchContainer" style="display: none;">
+                        <div class="search-input-wrapper">
+                            <i class="fas fa-search search-icon"></i>
+                            <input type="text" class="search-input" id="userSearchInput" placeholder="搜索用户..." oninput="searchUsers(this.value)">
+                            <div class="search-results" id="searchResults"></div>
+                        </div>
+                    </div>
+                    <div class="conversations-list">
+                        {% for conv in conversations %}
+                        <a href="/messages/{{ conv.id }}" class="conversation-item {% if conversation and conversation.id == conv.id %}active{% endif %}">
+                            <div class="conversation-avatar">
+                                {% if conv.other_avatar %}
+                                <img src="{{ conv.other_avatar }}" alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover;">
+                                {% else %}
+                                {{ conv.other_username[:1] }}
+                                {% endif %}
+                            </div>
+                            <div class="conversation-info">
+                                <div class="conversation-name">
+                                    <span>{{ conv.other_username }}</span>
+                                    <span class="conversation-time">{{ conv.updated_at[:16] if conv.updated_at else '' }}</span>
+                                </div>
+                                <div class="conversation-preview">
+                                    {% if conv.last_message_content %}
+                                    {{ conv.last_message_content[:30] }}{% if conv.last_message_content|length > 30 %}...{% endif %}
+                                    {% else %}
+                                    暂无消息
+                                    {% endif %}
+                                </div>
+                            </div>
+                            {% if conv.unread_count > 0 %}
+                            <span class="conversation-unread">{{ conv.unread_count if conv.unread_count < 100 else '99+' }}</span>
+                            {% endif %}
+                        </a>
+                        {% endfor %}
+                        {% if not conversations %}
+                        <div class="empty-state" style="padding: 40px 20px;">
+                            <i class="fas fa-comment-slash"></i>
+                            <p>暂无私信</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <div class="chat-area">
+                    {% if conversation or other_user %}
+                    <div class="chat-header">
+                        <div class="chat-user-info">
+                            <div class="chat-user-avatar">
+                                {% if conversation %}
+                                    {% if conversation.other_avatar %}
+                                    <img src="{{ conversation.other_avatar }}" alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover;">
+                                    {% else %}
+                                    {{ conversation.other_username[:1] }}
+                                    {% endif %}
+                                {% elif other_user %}
+                                    {% if other_user.avatar %}
+                                    <img src="{{ other_user.avatar }}" alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover;">
+                                    {% else %}
+                                    {{ other_user.username[:1] }}
+                                    {% endif %}
+                                {% endif %}
+                            </div>
+                            <div>
+                                <div class="chat-user-name">
+                                    {% if conversation %}{{ conversation.other_username }}{% elif other_user %}{{ other_user.username }}{% endif %}
+                                </div>
+                                <div class="chat-user-level">
+                                    Lv.{% if conversation %}{{ conversation.other_level }}{% elif other_user %}{{ other_user.level }}{% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="chat-actions">
+                            {% if conversation %}
+                            <a href="/profile/{{ conversation.other_user_id }}" class="chat-action-btn" title="查看资料">
+                                <i class="fas fa-user"></i>
+                            </a>
+                            {% elif other_user %}
+                            <a href="/profile/{{ other_user.id }}" class="chat-action-btn" title="查看资料">
+                                <i class="fas fa-user"></i>
+                            </a>
+                            {% endif %}
+                            {% if not is_following %}
+                            <button class="chat-action-btn follow-btn" title="关注" onclick="toggleFollow(this, {% if conversation %}{{ conversation.other_user_id }}{% elif other_user %}{{ other_user.id }}{% endif %})">
+                                <i class="fas fa-user-plus"></i>
+                            </button>
+                            {% else %}
+                            <button class="chat-action-btn following-btn" title="已关注" onclick="toggleFollow(this, {% if conversation %}{{ conversation.other_user_id }}{% elif other_user %}{{ other_user.id }}{% endif %})">
+                                <i class="fas fa-user-check"></i>
+                            </button>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="messages-list" id="messagesList">
+                        {% if messages|length > 0 %}
+                        <div class="load-more-btn" id="loadMoreBtn">
+                            <button onclick="loadMoreMessages()">
+                                <i class="fas fa-chevron-up"></i> 加载更多消息
+                            </button>
+                        </div>
+                        {% endif %}
+                        
+                        {% for msg in messages %}
+                        <div class="message-wrapper {% if msg.sender_id == user.id %}sent{% else %}received{% endif %}" data-id="{{ msg.id }}">
+                            <div class="message-bubble">
+                                <div class="message-content">{{ msg.content }}</div>
+                                <div class="message-time">{{ msg.created_at[:16] }}</div>
+                            </div>
+                            {% if msg.sender_id == user.id %}
+                            <div class="message-status {% if msg.is_read %}read{% endif %}">
+                                <i class="fas fa-check{% if msg.is_read %}-double{% endif %}"></i>
+                                {% if msg.is_read %}已读{% else %}已发送{% endif %}
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                    
+                    <div class="chat-input-area">
+                        <form id="messageForm" onsubmit="sendMessage(event)">
+                            <div class="chat-input-container">
+                                <div class="chat-input-wrapper">
+                                    <textarea 
+                                        class="chat-input" 
+                                        id="messageInput" 
+                                        placeholder="输入消息..." 
+                                        rows="1"
+                                        onkeydown="handleKeyDown(event)"
+                                        oninput="autoResize(this)"
+                                    ></textarea>
+                                </div>
+                                <button type="submit" class="send-btn" id="sendBtn">
+                                    <i class="fas fa-paper-plane"></i>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                    {% else %}
+                    <div class="empty-chat">
+                        <i class="fas fa-comments"></i>
+                        <h3>选择一个对话</h3>
+                        <p>点击左上角的 <i class="fas fa-edit"></i> 按钮搜索用户并发起聊天</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const currentUserId = {{ user.id }};
+        let receiverId = {% if conversation %}{{ conversation.other_user_id }}{% elif other_user %}{{ other_user.id }}{% else %}null{% endif %};
+        let conversationId = {% if conversation %}{{ conversation.id }}{% else %}null{% endif %};
+        let oldestMessageId = {% if messages|length > 0 %}{{ messages[0].id }}{% else %}null{% endif %};
+        let isLoading = false;
+        
+        const messagesList = document.getElementById('messagesList');
+        const messageInput = document.getElementById('messageInput');
+        const sendBtn = document.getElementById('sendBtn');
+        
+        if (messagesList) {
+            messagesList.scrollTop = messagesList.scrollHeight;
+        }
+        
+        function autoResize(textarea) {
+            textarea.style.height = 'auto';
+            textarea.style.height = Math.min(textarea.scrollHeight, 120) + 'px';
+        }
+        
+        function handleKeyDown(event) {
+            if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                sendMessage(event);
+            }
+        }
+        
+        async function sendMessage(event) {
+            event.preventDefault();
+            
+            if (!receiverId || !messageInput) return;
+            
+            const content = messageInput.value.trim();
+            if (!content) return;
+            
+            sendBtn.disabled = true;
+            
+            try {
+                const formData = new FormData();
+                formData.append('receiver_id', receiverId);
+                formData.append('content', content);
+                
+                const response = await fetch('/api/messages/send', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    addMessageToUI({
+                        id: data.message_id,
+                        sender_id: currentUserId,
+                        content: content,
+                        created_at: new Date().toISOString(),
+                        is_read: 0
+                    });
+                    
+                    messageInput.value = '';
+                    messageInput.style.height = 'auto';
+                    
+                    if (!conversationId) {
+                        setTimeout(() => location.reload(), 500);
+                    }
+                } else {
+                    showNotification(data.msg, 'error');
+                }
+            } catch (error) {
+                console.error('Send message error:', error);
+                showNotification('发送失败，请重试', 'error');
+            } finally {
+                sendBtn.disabled = false;
+            }
+        }
+        
+        function addMessageToUI(msg) {
+            if (!messagesList) return;
+            
+            const loadMoreBtn = document.getElementById('loadMoreBtn');
+            if (!loadMoreBtn) {
+                const loadMoreDiv = document.createElement('div');
+                loadMoreDiv.className = 'load-more-btn';
+                loadMoreDiv.id = 'loadMoreBtn';
+                loadMoreDiv.innerHTML = '<button onclick="loadMoreMessages()"><i class="fas fa-chevron-up"></i> 加载更多消息</button>';
+                messagesList.insertBefore(loadMoreDiv, messagesList.firstChild);
+            }
+            
+            const wrapper = document.createElement('div');
+            wrapper.className = `message-wrapper ${msg.sender_id === currentUserId ? 'sent' : 'received'}`;
+            wrapper.dataset.id = msg.id;
+            
+            const time = msg.created_at ? msg.created_at.substring(0, 16) : '';
+            
+            wrapper.innerHTML = `
+                <div class="message-bubble">
+                    <div class="message-content">${escapeHtml(msg.content)}</div>
+                    <div class="message-time">${time}</div>
+                </div>
+                ${msg.sender_id === currentUserId ? `
+                <div class="message-status">
+                    <i class="fas fa-check"></i> 已发送
+                </div>
+                ` : ''}
+            `;
+            
+            messagesList.appendChild(wrapper);
+            messagesList.scrollTop = messagesList.scrollHeight;
+            
+            if (!oldestMessageId || msg.id < oldestMessageId) {
+                oldestMessageId = msg.id;
+            }
+        }
+        
+        async function loadMoreMessages() {
+            if (isLoading || !conversationId || !oldestMessageId) return;
+            
+            isLoading = true;
+            const loadMoreBtn = document.getElementById('loadMoreBtn');
+            if (loadMoreBtn) {
+                loadMoreBtn.innerHTML = '<button disabled><i class="fas fa-spinner fa-spin"></i> 加载中...</button>';
+            }
+            
+            try {
+                const response = await fetch(`/api/messages/${conversationId}?before_id=${oldestMessageId}&limit=30`);
+                const data = await response.json();
+                
+                if (data.success && data.messages.length > 0) {
+                    const fragment = document.createDocumentFragment();
+                    
+                    data.messages.reverse().forEach(msg => {
+                        const wrapper = document.createElement('div');
+                        wrapper.className = `message-wrapper ${msg.sender_id === currentUserId ? 'sent' : 'received'}`;
+                        wrapper.dataset.id = msg.id;
+                        
+                        const time = msg.created_at ? msg.created_at.substring(0, 16) : '';
+                        
+                        wrapper.innerHTML = `
+                            <div class="message-bubble">
+                                <div class="message-content">${escapeHtml(msg.content)}</div>
+                                <div class="message-time">${time}</div>
+                            </div>
+                            ${msg.sender_id === currentUserId ? `
+                            <div class="message-status ${msg.is_read ? 'read' : ''}">
+                                <i class="fas fa-check${msg.is_read ? '-double' : ''}"></i>
+                                ${msg.is_read ? '已读' : '已发送'}
+                            </div>
+                            ` : ''}
+                        `;
+                        
+                        fragment.appendChild(wrapper);
+                    });
+                    
+                    const firstMsg = messagesList.querySelector('.message-wrapper');
+                    if (firstMsg) {
+                        messagesList.insertBefore(fragment, firstMsg);
+                    }
+                    
+                    oldestMessageId = data.messages[0].id;
+                    
+                    if (data.messages.length < 30) {
+                        if (loadMoreBtn) {
+                            loadMoreBtn.innerHTML = '<button disabled>没有更多消息了</button>';
+                        }
+                    } else {
+                        if (loadMoreBtn) {
+                            loadMoreBtn.innerHTML = '<button onclick="loadMoreMessages()"><i class="fas fa-chevron-up"></i> 加载更多消息</button>';
+                        }
+                    }
+                } else {
+                    if (loadMoreBtn) {
+                        loadMoreBtn.innerHTML = '<button disabled>没有更多消息了</button>';
+                    }
+                }
+            } catch (error) {
+                console.error('Load more error:', error);
+            } finally {
+                isLoading = false;
+            }
+        }
+        
+        async function toggleFollow(btn, targetUserId) {
+            const isFollowing = btn.classList.contains('following-btn');
+            
+            try {
+                let response;
+                if (isFollowing) {
+                    response = await fetch(`/api/follow/${targetUserId}`, { method: 'DELETE' });
+                } else {
+                    response = await fetch(`/api/follow/${targetUserId}`, { method: 'POST' });
+                }
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    if (isFollowing) {
+                        btn.classList.remove('following-btn');
+                        btn.classList.add('follow-btn');
+                        btn.innerHTML = '<i class="fas fa-user-plus"></i>';
+                        btn.title = '关注';
+                    } else {
+                        btn.classList.remove('follow-btn');
+                        btn.classList.add('following-btn');
+                        btn.innerHTML = '<i class="fas fa-user-check"></i>';
+                        btn.title = '已关注';
+                    }
+                    showNotification(data.msg, 'success');
+                } else {
+                    showNotification(data.msg, 'error');
+                }
+            } catch (error) {
+                showNotification('操作失败', 'error');
+            }
+        }
+        
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        function showNotification(message, type) {
+            const container = document.querySelector('.notification-container') || createNotificationContainer();
+            const notification = document.createElement('div');
+            notification.className = `notification ${type}`;
+            notification.innerHTML = `
+                <i class="fas fa-${type === 'success' ? 'check-circle' : 'exclamation-circle'}"></i>
+                <span>${message}</span>
+            `;
+            container.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.classList.add('hide');
+                setTimeout(() => notification.remove(), 400);
+            }, 3000);
+        }
+        
+        function createNotificationContainer() {
+            const container = document.createElement('div');
+            container.className = 'notification-container';
+            document.body.appendChild(container);
+            return container;
+        }
+        
+        let ws;
+        let wsReconnectAttempts = 0;
+        const MAX_RECONNECT_ATTEMPTS = 5;
+        const RECONNECT_DELAY = 2000;
+        
+        function connectWebSocket() {
+            const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsUrl = `${wsProtocol}//${window.location.host}/ws/messages`;
+            
+            ws = new WebSocket(wsUrl);
+            
+            ws.onopen = function() {
+                console.log('WebSocket connected');
+                wsReconnectAttempts = 0;
+                // 发送心跳
+                setInterval(() => {
+                    if (ws.readyState === WebSocket.OPEN) {
+                        ws.send(JSON.stringify({ type: 'ping' }));
+                    }
+                }, 30000);
+            };
+            
+            ws.onmessage = function(event) {
+                try {
+                    const data = JSON.parse(event.data);
+                    if (data.type === 'new_message' && data.message) {
+                        handleNewMessage(data.message);
+                    } else if (data.type === 'notification_update') {
+                        updateNotificationBadge(data.unread_count);
+                    }
+                } catch (error) {
+                    console.error('Error processing WebSocket message:', error);
+                }
+            };
+            
+            ws.onclose = function() {
+                console.log('WebSocket disconnected');
+                reconnectWebSocket();
+            };
+            
+            ws.onerror = function(error) {
+                console.error('WebSocket error:', error);
+            };
+        }
+        
+        function updateNotificationBadge(unreadCount) {
+            const notificationBell = document.querySelector('.notification-bell:nth-child(2)');
+            if (!notificationBell) return;
+            
+            const existingBadge = notificationBell.querySelector('.notification-badge');
+            
+            if (unreadCount > 0) {
+                if (existingBadge) {
+                    existingBadge.textContent = unreadCount > 99 ? '99+' : unreadCount;
+                } else {
+                    const badge = document.createElement('span');
+                    badge.className = 'notification-badge';
+                    badge.textContent = unreadCount > 99 ? '99+' : unreadCount;
+                    notificationBell.appendChild(badge);
+                }
+            } else {
+                if (existingBadge) {
+                    existingBadge.remove();
+                }
+            }
+        }
+        
+        function reconnectWebSocket() {
+            if (wsReconnectAttempts < MAX_RECONNECT_ATTEMPTS) {
+                wsReconnectAttempts++;
+                console.log(`Attempting to reconnect... (${wsReconnectAttempts}/${MAX_RECONNECT_ATTEMPTS})`);
+                setTimeout(connectWebSocket, RECONNECT_DELAY * wsReconnectAttempts);
+            }
+        }
+        
+        function handleNewMessage(message) {
+            if (message.conversation_id == conversationId) {
+                addMessageToUI({
+                    id: message.id,
+                    sender_id: message.sender_id,
+                    receiver_id: message.receiver_id,
+                    content: message.content,
+                    created_at: message.created_at,
+                    is_read: message.is_read
+                });
+            } else {
+                // 新对话的消息，更新对话列表
+                updateConversationsList();
+            }
+        }
+        
+        async function updateConversationsList() {
+            try {
+                const response = await fetch('/messages');
+                const html = await response.text();
+                
+                // 解析新的对话列表
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(html, 'text/html');
+                const newSidebar = doc.querySelector('.conversations-list');
+                
+                if (newSidebar) {
+                    const currentSidebar = document.querySelector('.conversations-list');
+                    if (currentSidebar) {
+                        currentSidebar.innerHTML = newSidebar.innerHTML;
+                    }
+                }
+                
+                // 更新未读消息数
+                updateUnreadMessageCount();
+            } catch (error) {
+                console.error('Error updating conversations:', error);
+            }
+        }
+        
+        async function updateUnreadMessageCount() {
+            try {
+                const response = await fetch('/api/messages/unread-count');
+                const data = await response.json();
+                
+                if (data.count > 0) {
+                    const notificationBadge = document.querySelector('.notification-bell:nth-child(1) .notification-badge');
+                    if (notificationBadge) {
+                        notificationBadge.textContent = data.count > 99 ? '99+' : data.count;
+                    } else {
+                        const messageIcon = document.querySelector('.notification-bell:nth-child(1)');
+                        if (messageIcon) {
+                            const badge = document.createElement('span');
+                            badge.className = 'notification-badge';
+                            badge.textContent = data.count > 99 ? '99+' : data.count;
+                            messageIcon.appendChild(badge);
+                        }
+                    }
+                } else {
+                    const notificationBadge = document.querySelector('.notification-bell:nth-child(1) .notification-badge');
+                    if (notificationBadge) {
+                        notificationBadge.remove();
+                    }
+                }
+            } catch (error) {
+                console.error('Error updating unread count:', error);
+            }
+        }
+        
+        // 启动WebSocket
+        connectWebSocket();
+        
+        let searchTimeout;
+        
+        function toggleSearch() {
+            const container = document.getElementById('searchContainer');
+            const input = document.getElementById('userSearchInput');
+            
+            if (container.style.display === 'none') {
+                container.style.display = 'block';
+                input.focus();
+            } else {
+                container.style.display = 'none';
+                input.value = '';
+                document.getElementById('searchResults').classList.remove('show');
+            }
+        }
+        
+        async function searchUsers(query) {
+            const resultsContainer = document.getElementById('searchResults');
+            
+            if (!query || query.length < 1) {
+                resultsContainer.classList.remove('show');
+                return;
+            }
+            
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(async () => {
+                try {
+                    const response = await fetch(`/api/users/search?q=${encodeURIComponent(query)}`);
+                    const data = await response.json();
+                    
+                    if (data.success && data.users.length > 0) {
+                        resultsContainer.innerHTML = data.users.map(user => `
+                            <div class="search-result-item" onclick="startChatWithUser(${user.id})">
+                                <div class="search-result-avatar">
+                                    ${user.avatar ? `<img src="${user.avatar}" alt="${user.username}">` : user.username.charAt(0).toUpperCase()}
+                                </div>
+                                <div class="search-result-info">
+                                    <div class="search-result-name">${user.username}</div>
+                                    <div class="search-result-level">Lv.${user.level}</div>
+                                    ${user.bio ? `<div class="search-result-bio">${user.bio}</div>` : ''}
+                                </div>
+                            </div>
+                        `).join('');
+                        resultsContainer.classList.add('show');
+                    } else {
+                        resultsContainer.innerHTML = '<div class="search-no-result">未找到用户</div>';
+                        resultsContainer.classList.add('show');
+                    }
+                } catch (error) {
+                    console.error('Search error:', error);
+                }
+            }, 300);
+        }
+        
+        function startChatWithUser(userId) {
+            window.location.href = `/messages/user/${userId}`;
+        }
+        
+        document.addEventListener('click', (e) => {
+            const searchContainer = document.getElementById('searchContainer');
+            const searchResults = document.getElementById('searchResults');
+            
+            if (searchContainer && !searchContainer.contains(e.target)) {
+                searchResults.classList.remove('show');
+            }
+        });
+    </script>
+</body>
+</html>

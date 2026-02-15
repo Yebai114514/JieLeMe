@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0, minimum-scale=1.0">
+    <title>排行榜 - 戒了吗</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div id="notification-container" class="notification-container"></div>
+    <div class="container">
+        <header>
+            <div class="header-content">
+                <div class="header-left">
+                    <h1><i class="fas fa-seedling"></i> 戒了吗</h1>
+                    <p>坚持每一天，遇见更好的自己</p>
+                </div>
+                <div class="header-right">
+                    {% if user %}
+                    <div class="user-notification-container">
+                        <a href="/messages" class="notification-bell" title="私信">
+                            <i class="fas fa-envelope"></i>
+                            {% if unread_messages > 0 %}
+                            <span class="notification-badge">{{ unread_messages if unread_messages < 100 else '99+' }}</span>
+                            {% endif %}
+                        </a>
+                        <a href="/notifications" class="notification-bell" title="消息通知">
+                            <i class="fas fa-bell"></i>
+                            {% if unread_count > 0 %}
+                            <span class="notification-badge">{{ unread_count if unread_count < 100 else '99+' }}</span>
+                            {% endif %}
+                        </a>
+                        <div class="user-info">
+                            <span class="level-badge">{{ level_info.name }}</span>
+                            <span class="username">{{ user.username }}</span>
+                            <span class="currency"><i class="fas fa-coins"></i> {{ user.currency }}</span>
+                        </div>
+                    </div>
+                    {% endif %}
+                    <nav>
+                        <a href="/">首页</a>
+                        <a href="/ranking" class="active">排行榜</a>
+                        <a href="/community">社区</a>
+                        {% if user %}
+                        <a href="/profile">我的</a>
+                        {% else %}
+                        <a href="/login">登录</a>
+                        <a href="/register">注册</a>
+                        {% endif %}
+                    </nav>
+                </div>
+            </div>
+        </header>
+
+        <div class="card">
+            <h2 class="card-title"><i class="fas fa-trophy"></i> 排行榜</h2>
+            {% if rankings %}
+            <table class="ranking-table">
+                <thead>
+                    <tr>
+                        <th>排名</th>
+                        <th>用户</th>
+                        <th>当前连续</th>
+                        <th>最长连续</th>
+                        <th>累计打卡</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for rank in rankings %}
+                    <tr>
+                        <td>
+                            {% if loop.index == 1 %}
+                            <span class="rank-badge rank-1">1</span>
+                            {% elif loop.index == 2 %}
+                            <span class="rank-badge rank-2">2</span>
+                            {% elif loop.index == 3 %}
+                            <span class="rank-badge rank-3">3</span>
+                            {% else %}
+                            <span class="rank-badge rank-other">{{ loop.index }}</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ rank.username }}</td>
+                        <td><strong>{{ rank.current_days }}</strong> 天</td>
+                        <td>{{ rank.max_days }} 天</td>
+                        <td>{{ rank.total_checkins }} 次</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="empty-state">
+                <div class="empty-icon"><i class="fas fa-trophy"></i></div>
+                <p>暂无排行数据</p>
+            </div>
+            {% endif %}
+        </div>
+
+        <footer>
+            <p>戒了吗 © 2024 | 坚持就是胜利 <i class="fas fa-fist-raised"></i></p>
+        </footer>
+    </div>
+
+    <script>
+        // WebSocket支持实时通知更新
+        let ws;
+        let wsReconnectAttempts = 0;
+        const MAX_RECONNECT_ATTEMPTS = 5;
+        const RECONNECT_DELAY = 2000;
+        
+        function connectWebSocket() {
+            const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsUrl = `${wsProtocol}//${window.location.host}/ws/messages`;
+            
+            ws = new WebSocket(wsUrl);
+            
+            ws.onopen = function() {
+                console.log('WebSocket connected');
+                wsReconnectAttempts = 0;
+                // 发送心跳
+                setInterval(() => {
+                    if (ws.readyState === WebSocket.OPEN) {
+                        ws.send(JSON.stringify({ type: 'ping' }));
+                    }
+                }, 30000);
+            };
+            
+            ws.onmessage = function(event) {
+                try {
+                    const data = JSON.parse(event.data);
+                    if (data.type === 'notification_update') {
+                        updateNotificationBadge(data.unread_count);
+                    } else if (data.type === 'new_message') {
+                        // 新消息更新私信徽章
+                        const messageBell = document.querySelector('.notification-bell:nth-child(1)');
+                        if (messageBell) {
+                            // 这里可以添加私信徽章更新逻辑
+                        }
+                    }
+                } catch (error) {
+                    console.error('Error processing WebSocket message:', error);
+                }
+            };
+            
+            ws.onclose = function() {
+                console.log('WebSocket disconnected');
+                reconnectWebSocket();
+            };
+            
+            ws.onerror = function(error) {
+                console.error('WebSocket error:', error);
+            };
+        }
+        
+        function reconnectWebSocket() {
+            if (wsReconnectAttempts < MAX_RECONNECT_ATTEMPTS) {
+                wsReconnectAttempts++;
+                console.log(`Attempting to reconnect... (${wsReconnectAttempts}/${MAX_RECONNECT_ATTEMPTS})`);
+                setTimeout(connectWebSocket, RECONNECT_DELAY * wsReconnectAttempts);
+            }
+        }
+        
+        function updateNotificationBadge(unreadCount) {
+            const notificationBell = document.querySelector('.notification-bell:nth-child(2)');
+            if (!notificationBell) return;
+            
+            const existingBadge = notificationBell.querySelector('.notification-badge');
+            
+            if (unreadCount > 0) {
+                if (existingBadge) {
+                    existingBadge.textContent = unreadCount > 99 ? '99+' : unreadCount;
+                } else {
+                    const badge = document.createElement('span');
+                    badge.className = 'notification-badge';
+                    badge.textContent = unreadCount > 99 ? '99+' : unreadCount;
+                    notificationBell.appendChild(badge);
+                }
+            } else {
+                if (existingBadge) {
+                    existingBadge.remove();
+                }
+            }
+        }
+        
+        // 启动WebSocket
+        connectWebSocket();
+        
+        function createNotification(type, title, message, duration = 4000) {
+            const container = document.getElementById('notification-container');
+            const notification = document.createElement('div');
+            notification.className = `notification ${type}`;
+            const icons = {
+                success: '<i class="fas fa-check-circle"></i>',
+                error: '<i class="fas fa-times-circle"></i>',
+                warning: '<i class="fas fa-exclamation-triangle"></i>',
+                info: '<i class="fas fa-info-circle"></i>'
+            };
+            notification.innerHTML = `
+                <div class="notification-icon">${icons[type]}</div>
+                <div class="notification-content">
+                    <div class="notification-title">${title}</div>
+                    ${message ? `<div class="notification-message">${message}</div>` : ''}
+                </div>
+                <button class="notification-close" onclick="closeNotification(this.parentElement)">
+                    <i class="fas fa-times"></i>
+                </button>
+            `;
+            container.appendChild(notification);
+            if (duration > 0) {
+                setTimeout(() => closeNotification(notification), duration);
+            }
+        }
+        
+        function closeNotification(notification) {
+            notification.classList.add('hide');
+            setTimeout(() => notification.remove(), 400);
+        }
+    </script>
+</body>
+</html>

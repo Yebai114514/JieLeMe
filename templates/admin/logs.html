@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+
+{% block title %}操作日志{% endblock %}
+{% block page_title %}操作日志{% endblock %}
+
+{% block content %}
+<div class="toolbar">
+    <form method="GET" class="search-form">
+        <div class="search-group">
+            <input type="text" name="action" value="{{ action }}" placeholder="搜索操作类型...">
+            <button type="submit" class="btn btn-primary">
+                <i class="fas fa-search"></i> 搜索
+            </button>
+            <a href="/admin/logs" class="btn btn-secondary">
+                <i class="fas fa-redo"></i> 重置
+            </a>
+        </div>
+    </form>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3>操作日志 <span class="count">共 {{ total }} 条记录</span></h3>
+    </div>
+    <div class="card-body">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>操作人</th>
+                    <th>操作类型</th>
+                    <th>操作对象</th>
+                    <th>详情</th>
+                    <th>IP地址</th>
+                    <th>操作时间</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for log in logs %}
+                <tr>
+                    <td>{{ log.id }}</td>
+                    <td>{{ log.admin_name if log.admin_name else '系统' }}</td>
+                    <td>
+                        <span class="action-badge">{{ log.action }}</span>
+                    </td>
+                    <td>
+                        {% if log.target_type %}
+                        {{ log.target_type }} #{{ log.target_id }}
+                        {% else %}
+                        -
+                        {% endif %}
+                    </td>
+                    <td>{{ log.details if log.details else '-' }}</td>
+                    <td>{{ log.ip_address if log.ip_address else '-' }}</td>
+                    <td>{{ log.created_at }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        
+        {% if total_pages > 1 %}
+        <div class="pagination">
+            {% if page > 1 %}
+            <a href="?page={{ page - 1 }}&action={{ action }}" class="btn btn-sm">
+                <i class="fas fa-chevron-left"></i>
+            </a>
+            {% endif %}
+            
+            <span class="page-info">第 {{ page }} / {{ total_pages }} 页</span>
+            
+            {% if page < total_pages %}
+            <a href="?page={{ page + 1 }}&action={{ action }}" class="btn btn-sm">
+                <i class="fas fa-chevron-right"></i>
+            </a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

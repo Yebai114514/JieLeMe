@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}系统配置{% endblock %}
+{% block page_title %}系统配置{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h3>系统配置</h3>
+    </div>
+    <div class="card-body">
+        <form method="POST" action="/admin/config" class="config-form">
+            {% for config in configs %}
+            <div class="config-item">
+                <label for="config_{{ config.config_key }}">
+                    <strong>{{ config.description }}</strong>
+                    <span class="config-key">({{ config.config_key }})</span>
+                </label>
+                {% if config.config_key == 'maintenance_mode' or config.config_key.startswith('enable_') %}
+                <select name="config_{{ config.config_key }}">
+                    <option value="true" {% if config.config_value == 'true' %}selected{% endif %}>开启</option>
+                    <option value="false" {% if config.config_value == 'false' %}selected{% endif %}>关闭</option>
+                </select>
+                {% else %}
+                <input type="text" name="config_{{ config.config_key }}" value="{{ config.config_value }}">
+                {% endif %}
+            </div>
+            {% endfor %}
+            
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-save"></i> 保存配置
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3>系统信息</h3>
+    </div>
+    <div class="card-body">
+        <div class="system-info">
+            <div class="info-item">
+                <span class="info-label">Python版本</span>
+                <span class="info-value">3.x</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">FastAPI版本</span>
+                <span class="info-value">Latest</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">数据库</span>
+                <span class="info-value">SQLite 3</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">数据库路径</span>
+                <span class="info-value">jieleme.db</span>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

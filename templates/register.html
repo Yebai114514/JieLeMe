@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0, minimum-scale=1.0">
+    <title>注册 - 戒了吗</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div id="notification-container" class="notification-container"></div>
+    <div class="container">
+        <header>
+            <div class="header-content">
+                <div class="header-left">
+                    <h1><i class="fas fa-seedling"></i> 戒了吗</h1>
+                    <p>坚持每一天，遇见更好的自己</p>
+                </div>
+                <div class="header-right">
+                    <nav>
+                        <a href="/">首页</a>
+                        <a href="/ranking">排行榜</a>
+                        <a href="/community">社区</a>
+                        <a href="/login">登录</a>
+                        <a href="/register" class="active">注册</a>
+                    </nav>
+                </div>
+            </div>
+        </header>
+
+        <div class="auth-container">
+            <div class="auth-card">
+                <h2 class="auth-title">注册账号</h2>
+                
+                {% if error %}
+                <div class="error-message">
+                    <i class="fas fa-exclamation-circle"></i> {{ error }}
+                </div>
+                {% endif %}
+
+                <form id="register-form" method="post">
+                    <input type="hidden" id="mouse-trajectory" name="mouse_trajectory">
+                    <input type="hidden" id="verification-passed" name="verification_passed" value="false">
+                    <div class="form-group">
+                        <label for="username">用户名</label>
+                        <input type="text" id="username" name="username" class="form-control" placeholder="2-20个字符" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="password">密码</label>
+                        <input type="password" id="password" name="password" class="form-control" placeholder="至少6个字符" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="confirm_password">确认密码</label>
+                        <input type="password" id="confirm_password" name="confirm_password" class="form-control" placeholder="再次输入密码" required>
+                    </div>
+                    <div class="form-group">
+                        <div id="verification-status" class="verification-status">
+                            <i class="fas fa-info-circle"></i> 请点击下方按钮完成验证
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <button type="button" id="verify-button" class="btn btn-secondary" style="width: 100%; margin-bottom: 15px;">
+                            <i class="fas fa-shield-alt"></i> 人机验证
+                        </button>
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="width: 100%;" id="register-button" disabled>
+                        <i class="fas fa-user-plus"></i> 注册
+                    </button>
+                </form>
+
+                <div class="auth-links">
+                    已有账号？<a href="/login">立即登录</a>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <p>戒了吗 © 2024 | 坚持就是胜利 <i class="fas fa-fist-raised"></i></p>
+        </footer>
+    </div>
+
+    <script>
+        // 鼠标轨迹收集
+        const mouseTrajectory = [];
+        const startTime = Date.now();
+        
+        // 收集鼠标移动数据
+        document.addEventListener('mousemove', function(e) {
+            mouseTrajectory.push({
+                x: e.clientX,
+                y: e.clientY,
+                time: (Date.now() - startTime) / 1000, // 转换为秒
+                type: 'mouse'
+            });
+            
+            // 限制轨迹点数量，避免数据过大
+            if (mouseTrajectory.length > 500) {
+                mouseTrajectory.shift();
+            }
+        });
+        
+        // 收集鼠标点击数据
+        document.addEventListener('click', function(e) {
+            mouseTrajectory.push({
+                x: e.clientX,
+                y: e.clientY,
+                time: (Date.now() - startTime) / 1000,
+                type: 'click',
+                click: true
+            });
+        });
+        
+        // 收集触摸事件数据（支持移动设备）
+        document.addEventListener('touchstart', function(e) {
+            const touch = e.touches[0];
+            mouseTrajectory.push({
+                x: touch.clientX,
+                y: touch.clientY,
+                time: (Date.now() - startTime) / 1000,
+                type: 'touchstart'
+            });
+        });
+        
+        document.addEventListener('touchmove', function(e) {
+            const touch = e.touches[0];
+            mouseTrajectory.push({
+                x: touch.clientX,
+                y: touch.clientY,
+                time: (Date.now() - startTime) / 1000,
+                type: 'touchmove'
+            });
+            
+            // 限制轨迹点数量，避免数据过大
+            if (mouseTrajectory.length > 500) {
+                mouseTrajectory.shift();
+            }
+        });
+        
+        document.addEventListener('touchend', function(e) {
+            if (e.changedTouches.length > 0) {
+                const touch = e.changedTouches[0];
+                mouseTrajectory.push({
+                    x: touch.clientX,
+                    y: touch.clientY,
+                    time: (Date.now() - startTime) / 1000,
+                    type: 'touchend',
+                    click: true
+                });
+            }
+        });
+        
+        // 收集客户端数据
+        function collectClientData() {
+            return {
+                screen_width: window.screen.width,
+                screen_height: window.screen.height,
+                screen_color_depth: window.screen.colorDepth,
+                screen_pixel_ratio: window.devicePixelRatio,
+                timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+                language: navigator.language,
+                user_agent: navigator.userAgent,
+                platform: navigator.platform,
+                cookie_enabled: navigator.cookieEnabled,
+                localStorage_enabled: typeof(Storage) !== 'undefined',
+                sessionStorage_enabled: typeof(Storage) !== 'undefined',
+                plugins_length: navigator.plugins.length,
+                is_mobile: /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent),
+                touch_supported: 'ontouchstart' in window || navigator.maxTouchPoints > 0
+            };
+        }
+        
+        // 表单提交时发送鼠标轨迹数据和客户端数据
+        document.getElementById('register-form').addEventListener('submit', function(e) {
+            const trajectoryInput = document.getElementById('mouse-trajectory');
+            trajectoryInput.value = JSON.stringify(mouseTrajectory);
+            
+            // 添加客户端数据
+            const clientDataInput = document.createElement('input');
+            clientDataInput.type = 'hidden';
+            clientDataInput.name = 'client_data';
+            clientDataInput.value = JSON.stringify(collectClientData());
+            this.appendChild(clientDataInput);
+        });
+        
+        // 验证状态更新
+        function updateVerificationStatus(status) {
+            const statusElement = document.getElementById('verification-status');
+            if (status === 'validating') {
+                statusElement.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 正在验证...';
+                statusElement.className = 'verification-status validating';
+            } else if (status === 'human') {
+                statusElement.innerHTML = '<i class="fas fa-check-circle"></i> 验证通过';
+                statusElement.className = 'verification-status human';
+            } else if (status === 'bot') {
+                statusElement.innerHTML = '<i class="fas fa-times-circle"></i> 验证失败，请重试';
+                statusElement.className = 'verification-status bot';
+            }
+        }
+        
+        // 验证按钮点击事件
+        document.getElementById('verify-button').addEventListener('click', function() {
+            const verifyButton = this;
+            verifyButton.disabled = true;
+            verifyButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 验证中...';
+            
+            updateVerificationStatus('validating');
+            
+            // 模拟验证过程
+            setTimeout(function() {
+                // 实际验证中，这里会发送鼠标轨迹数据到服务器进行验证
+                // 这里我们模拟验证通过
+                updateVerificationStatus('human');
+                document.getElementById('verification-passed').value = 'true';
+                document.getElementById('register-button').disabled = false;
+                verifyButton.innerHTML = '<i class="fas fa-check"></i> 验证通过';
+                verifyButton.className = 'btn btn-success';
+            }, 1500);
+        });
+        
+        // 页面加载完成后初始化
+        window.addEventListener('load', function() {
+            updateVerificationStatus('validating');
+            
+            // 初始状态
+            setTimeout(function() {
+                updateVerificationStatus('validating');
+            }, 500);
+        });
+        
+        function createNotification(type, title, message, duration = 4000) {
+            const container = document.getElementById('notification-container');
+            const notification = document.createElement('div');
+            notification.className = `notification ${type}`;
+            const icons = {
+                success: '<i class="fas fa-check-circle"></i>',
+                error: '<i class="fas fa-times-circle"></i>',
+                warning: '<i class="fas fa-exclamation-triangle"></i>',
+                info: '<i class="fas fa-info-circle"></i>'
+            };
+            notification.innerHTML = `
+                <div class="notification-icon">${icons[type]}</div>
+                <div class="notification-content">
+                    <div class="notification-title">${title}</div>
+                    ${message ? `<div class="notification-message">${message}</div>` : ''}
+                </div>
+                <button class="notification-close" onclick="closeNotification(this.parentElement)">
+                    <i class="fas fa-times"></i>
+                </button>
+            `;
+            container.appendChild(notification);
+            if (duration > 0) {
+                setTimeout(() => closeNotification(notification), duration);
+            }
+        }
+        
+        function closeNotification(notification) {
+            notification.classList.add('hide');
+            setTimeout(() => notification.remove(), 400);
+        }
+    </script>
+</body>
+</html>
